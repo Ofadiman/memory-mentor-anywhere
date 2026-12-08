@@ -13,6 +13,7 @@ Usage:
     python3 exe-patches/unlearn_anywhere_base.py apply
     python3 exe-patches/unlearn_anywhere_base.py revert
     python3 exe-patches/unlearn_anywhere_base.py build   # rebuild unlearn_anywhere_base.bin
+    python3 exe-patches/unlearn_anywhere_base.py export  # write unlearn_anywhere_base.json for install.ps1
 
 The first `apply` copies the untouched program to H5_Game.exe.orig. Every `apply` patches a fresh
 copy of that backup. The game must be closed: Windows doesn't allow writing a running program.
@@ -28,6 +29,7 @@ remove that line from the default and the profiles' input.cfg.
 
 import argparse
 import hashlib
+import json
 import shutil
 import subprocess
 import tempfile
@@ -73,6 +75,8 @@ REGISTRATION_END = bytes.fromhex("83c404 5e 8be5 5d c3")
 # (UnlearnHeader, UnlearnWarning) and their Polish texts, packed into a mod archive.
 MOD_SOURCE = HERE / "unlearn_anywhere_base_mod"
 MOD_NAME = "memory-mentor-anywhere-base.h5u"
+
+JSON_PATH = Path(__file__).with_suffix(".json")
 
 # Start of the hero screen's dialog callback (0x8e8aa0): push ecx; mov eax,[esp+8]
 DIALOG_CALLBACK_VA = 0x8E8AA0
@@ -176,11 +180,10 @@ def install_mod(game_dir: Path) -> None:
     target.parent.mkdir(exist_ok=True)
     now = time.localtime()[:6]
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
-        for path in sorted(MOD_SOURCE.rglob("*")):
-            if path.is_file():
-                info = zipfile.ZipInfo(path.relative_to(MOD_SOURCE).as_posix(), now)
-                info.compress_type = zipfile.ZIP_DEFLATED
-                archive.writestr(info, path.read_bytes())
+        for name, content in mod_files():
+            info = zipfile.ZipInfo(name, now)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, content)
     print(f"  {target}: dialog texts")
 
 
@@ -279,9 +282,43 @@ def build(game_dir: Path) -> None:
     print(f"Built {BINARY.name}: {BINARY.stat().st_size} bytes; on_double_click at {address['on_double_click']:#x}.")
 
 
+def mod_files() -> list[tuple[str, bytes]]:
+    return [
+        (path.relative_to(MOD_SOURCE).as_posix(), path.read_bytes())
+        for path in sorted(MOD_SOURCE.rglob("*"))
+        if path.is_file()
+    ]
+
+
+def export_json(original: bytes) -> None:
+    """Write the patch as data for install.ps1, which applies it on Windows without Python."""
+    if sha256(original) != ORIGINAL_SHA256:
+        sys.exit("Need the original program to compute the patched hash; it doesn't match.")
+    code = BINARY.read_bytes()
+    data = {
+        "name": "unlearn_anywhere_base",
+        "game": "Heroes of Might and Magic V (base game)",
+        "original_sha256": ORIGINAL_SHA256,
+        "original_size": ORIGINAL_SIZE,
+        "truncate_at": CERTIFICATE_FILE,
+        "patched_sha256": sha256(patched_bytes(original)),
+        "edits": [
+            {"offset": offset(addr), "old": old.hex(), "new": new.hex(), "why": why}
+            for addr, old, new, why in PATCHES
+        ],
+        "append": {"hex": code.hex(), "pad_byte": "cc", "pad_count": NEW_SECTION_SIZE - len(code)},
+        "mod": {
+            "path": f"UserMODs/{MOD_NAME}",
+            "files": [{"name": name, "hex": content.hex()} for name, content in mod_files()],
+        },
+    }
+    JSON_PATH.write_text(json.dumps(data, indent=2) + "\n")
+    print(f"Wrote {JSON_PATH}.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("action", choices=["status", "apply", "revert", "build"])
+    parser.add_argument("action", choices=["status", "apply", "revert", "build", "export"])
     parser.add_argument("--exe", type=Path, default=DEFAULT_EXE, help="path to the base game's bin/H5_Game.exe")
     args = parser.parse_args()
 
@@ -291,6 +328,10 @@ def main() -> None:
 
     if args.action == "build":
         build(game_dir)
+        return
+
+    if args.action == "export":
+        export_json((orig if orig.exists() else exe).read_bytes())
         return
 
     if args.action == "status":

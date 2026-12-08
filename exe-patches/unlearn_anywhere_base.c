@@ -138,14 +138,57 @@ static void undo_effects(void *I, int id) {
     }
 }
 
-static int unlearn(void *screen, void *I, int id) {
-    if (!can_unlearn(I, id)) return 0;
-    find_entry(I, id)->level--; /* at level 0 the entry stays, like a skill never learned */
-    undo_effects(I, id);
+/* Removes the list entries for which drop(I, entry, id) is true; returns how many. */
+static int erase_entries(void *I, int (*drop)(void *, Entry *, int), int id) {
+    Entry *out = FIELD(I, 0x78, Entry *), *end = FIELD(I, 0x7c, Entry *);
+    for (Entry *e = out; e != end; e++)
+        if (!drop(I, e, id)) *out++ = *e;
+    int removed = end - out;
+    FIELD(I, 0x7c, Entry *) = out;
+    return removed;
+}
+
+static int valid(int id) {
+    return id > 0 && id < SKILL_COUNT;
+}
+
+/* Entries at level 0 are abilities the hero may be offered at a level up (the game adds them when
+   their skill or prerequisites are learned). A skill at level 0 is never in the list: the level up
+   offers only skills that aren't in it, so a skill left at 0 could never be learned again. */
+static int dead_entry(void *I, Entry *e, int unused) {
+    (void)unused;
+    if (e->level > 0 || !valid(e->id)) return 0;
+    if (SKILL_TYPE[e->id] == TYPE_SKILL) return 1;
+    return !learned(I, BASIC_SKILL[e->id]); /* an offer whose skill is gone */
+}
+
+/* After unlearning ability `id`: level-0 offers of abilities that need it go, as in Tribes of the
+   East's unlearn (0xc29090 there). */
+static int offer_needing(void *I, Entry *e, int id) {
+    return e->level <= 0 && valid(e->id) && needs(e->id, id, hero_class(I));
+}
+
+/* Tidies the list as Tribes of the East's unlearn does. Also repairs heroes changed by earlier
+   versions of this patch, which left unlearned skills at level 0. */
+static int tidy(void *I, int unlearned) {
+    int removed = erase_entries(I, dead_entry, 0);
+    if (valid(unlearned) && SKILL_TYPE[unlearned] != TYPE_SKILL) removed += erase_entries(I, offer_needing, unlearned);
+    return removed;
+}
+
+static void recalculate(void *screen, void *I) {
     void *hero = (char *)I - 0x1c;
     hero_after_learn(hero);
     hero_changed(hero);
     screen_redraw_pages(screen);
+}
+
+static int unlearn(void *screen, void *I, int id) {
+    if (!can_unlearn(I, id)) return 0;
+    find_entry(I, id)->level--;
+    undo_effects(I, id);
+    tidy(I, id);
+    recalculate(screen, I);
     return 1;
 }
 
@@ -286,6 +329,7 @@ THISCALL char on_double_click(void *screen, void *message) {
     if (alive(FIELD(screen, 0x1b4, void *))) return 0; /* a second hero (meeting): not handled yet */
     /* The page shown: 1 attributes ... 3 skills, 4 abilities, 5 biography (see 0x84da20). */
     int page = FIELD(screen, FIELD(screen, 0x4b8, char) ? 0x33c : 0x1bc, int);
+    if ((page == 3 || page == 4) && tidy(I, 0)) recalculate(screen, I);
     int point[2];
     point_from_message(point, message);
     int id = 0;

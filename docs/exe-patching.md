@@ -34,6 +34,8 @@ Each patch is one Python script in `exe-patches/` with `status`, `apply` and `re
 
 `install.ps1` in the repository root applies a patch on Windows without Python, from a JSON description of it (`exe-patches/<name>.json`: file offsets with old and new bytes, appended bytes, and the SHA-256 of the original and the patched program). Run `python3 exe-patches/<name>.py export` after every change to a patch, with the original program available next to the game's `H5_Game.exe` as `.orig`, and commit the JSON with it: the installer downloads the JSON from the `main` branch on GitHub. Checked on 2026-12-08 with Windows PowerShell 5.1 on a copy of the program: install, status and uninstall give the same bytes as the Python script.
 
+The installer handles both patches: `unlearn_anywhere.json` (Tribes of the East) and `unlearn_anywhere_base.json` (base game). Without `-GamePath` it looks up each game's GOG registry entry (`1207661193`, `1207661143`) or default folder and patches every one it finds; `-Game TotE` or `-Game Base` limits it. Which patch fits a folder comes from the SHA-256 of `H5_Game.exe` or its `.orig`. The base game's JSON has two more fields: `truncate_at`, where the original is cut before the edits and the appended section (the certificate table), and `mod`, the files of `UserMODs/memory-mentor-anywhere-base.h5u`, which the installer packs with .NET's `ZipArchive` (entries dated now) and uninstalling deletes. Checked on 2026-12-09 with Windows PowerShell 5.1 on copies of both programs: install gives the same SHA-256 as the Python scripts, the archive holds the same files, and uninstall restores the original and removes the archive; `-Action Status` without `-GamePath` found both installed games.
+
 Because each script starts from `.orig`, applying one patch script undoes any other. Combine patches into one script, or change the scripts to stack, before using two at once.
 
 ## Hero screen: unlearning skills (`exe-patches/unlearn_anywhere.py`)
@@ -159,5 +161,15 @@ Found by reading the disassembly on 2026-12-08:
 The double click now computes the price, fills `<value=skill_name>` and `<value=price>` in the mod's `UnlearnWarning` (Tribes of the East's wording, "Pragniesz zatem zapomnieć …") and opens the dialog; without enough gold it shows `UnlearnNoMoney` with only an OK button (callback `0`). "Yes" checks the rules and the gold again, pays with `+0xe0` and unlearns. The code and its 2 KB text buffer no longer fit in 4 KB, so the section is now `0x2000` bytes.
 
 Checked in game on 2026-12-09: the user reported that the price dialog, the payment and the not-enough-gold box work. Not yet verified: whether `<br>` breaks the line in this box.
+
+### Relearning (fix)
+
+Reported in game on 2026-12-09: an unlearned skill is lost for good. In Tribes of the East every unlearned skill becomes a free pick: after unlearning, the game shows one skill-choice window per unlearned skill (counter at hero `+0x2a4`, offers at `+0xec`, picking in `0xc29600`, the window created at `0x7a67f0` from the adventure map's update loop around `0x6b4634`). The base game patch doesn't port that yet. Every version so far also left the entry in the list at level 0, which this fix removes, as a first step. Tribes of the East's unlearn (`0xc29090`, read on 2026-12-09) does more after lowering the level:
+
+- a skill (record type 0) that reaches 0 is erased from the list (`0xc2fc80`),
+- entries at level 0 are offers: abilities the hero may get at a level up, which the game adds once their skill or prerequisites are learned (seen in the memory log: `0:40 0:41 0:42` next to `1:10`, and `0:2c 0:2d` appended after learning). When a skill is unlearned it erases the level-0 offers whose basic skill (record `+0x5c`) is that skill; when an ability is unlearned it erases the level-0 offers of special and unique abilities that list it as a prerequisite for the hero's class (vfunc `+0x258`),
+- then it rebuilds a pending level-up (vfunc `+0x2b4(2)`) and recalculates the hero.
+
+The patch now erases those entries the same way: skills at level 0, level-0 offers whose basic skill isn't learned, and, after an ability, level-0 offers that need it. It does the first two each time a double click lands on the skills or abilities page, which repairs heroes changed by earlier versions. It doesn't rebuild a pending level-up. Not yet verified in game.
 
 Known limits: spells taught by abilities stay, the stats from skill `3` stay, the hero gets nothing back for the removed skill, there's no button for it (only the double click), the meeting screen (two heroes) is ignored, and it works on any hero the screen shows, including other players' heroes. Unlearning bypasses the command queue, so it's meant for single-player only.
