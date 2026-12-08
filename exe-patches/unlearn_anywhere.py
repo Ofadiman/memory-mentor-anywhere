@@ -62,7 +62,8 @@ MODE_CHECK = bytes.fromhex(
     "c3"  #               ret  (flags from the last cmp survive)
 )
 
-# Assembled from unlearn_anywhere.asm at NEW_SECTION_VA. Entry point `refresh` is at offset 0.
+# Assembled from unlearn_anywhere.asm at NEW_SECTION_VA. Entry point `refresh` is at offset 0,
+# `unlock_tail` at UNLOCK_TAIL_OFFSET.
 # It replaces the hero screen's calls to the selection-highlight function 0x753910. After calling
 # it, in modes 0 and 4 it puts the unlearn button (texts UnlearnSkillOrPerk_Tooltip and
 # HeroScreen_UnlearnSkillOrPerk) or the dismiss-hero button into jog dial slot 2, the same way
@@ -78,10 +79,15 @@ SECTION_CODE = bytes.fromhex(
     "48088b018d142452ff900c01000089c78d4c240ce807cc2bff8944241885c074"
     "03ff4008c644241c00578d4c2424e89d781dffc744242c00000000ff74240ce8"
     "ec831dff83c404ff3424e8e1831dff83c4048b8e3c0700008b018d542418526a"
-    "02ff500483c430c20800"
+    "02ff500483c430c208008b8ea8010000528b01ff10c786e8070000000000005e"
+    "c3"
 )
 
 SET_SELECTION_HIGHLIGHT = 0x753910
+UNLOCK_TAIL_OFFSET = 0x14A
+# End of the unlearn confirm step: mov ecx,[esi+0x1a8]; push edx; mov eax,[ecx]; call [eax]; pop esi; ret
+CONFIRM_TAIL_VA = 0x75D78F
+CONFIRM_TAIL = bytes.fromhex("8b8ea8010000 52 8b01 ff10 5e c3")
 
 
 def rel32(source_end: int, target: int) -> bytes:
@@ -150,6 +156,12 @@ PATCHES = [
         )
         for va in (0x75D7E5, 0x75D823, 0x75DA5E, 0x75DA9F)
     ],
+    (
+        CONFIRM_TAIL_VA,
+        CONFIRM_TAIL,
+        b"\xe9" + rel32(CONFIRM_TAIL_VA + 5, NEW_SECTION_VA + UNLOCK_TAIL_OFFSET) + b"\xcc" * 8,
+        "unlearn confirm: clear the one-unlearn-per-screen lock (+0x7e8) after sending the command",
+    ),
 ]
 
 

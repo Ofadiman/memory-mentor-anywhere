@@ -1,3 +1,5 @@
+# Code for the .h5mod section added by unlearn_anywhere.py, assembled at 0x1305000.
+# refresh: offset 0. Wraps the selection-highlight call 0x753910 and swaps jog dial slot 2.
 refresh:
   push ebx
   push esi
@@ -104,3 +106,14 @@ n1:
   call dword ptr [eax+4]
   add esp, 0x30
   ret 8
+# unlock_tail: offset 330 (0x14a). Replaces the end of the unlearn confirm step (0x75d78f-0x75d79b),
+# which sends NWorld::CUnlearnHeroSkillCmd and keeps screen+0x7e8 set, so that no second unlearn is
+# possible until the screen is reopened. This version clears +0x7e8 after sending the command.
+unlock_tail:
+  mov ecx, dword ptr [esi+0x1a8]
+  push edx
+  mov eax, dword ptr [ecx]
+  call dword ptr [eax]
+  mov dword ptr [esi+0x7e8], 0
+  pop esi
+  ret
