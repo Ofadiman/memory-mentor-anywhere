@@ -10,10 +10,10 @@ overwritten. The patched program is always built from that backup, and its SHA-2
 written.
 
 Run it straight from GitHub:
-    Invoke-RestMethod -Uri https://raw.githubusercontent.com/Ofadiman/heroes-of-might-and-magic-5/main/install.ps1 | Invoke-Expression
+    Invoke-RestMethod -Uri https://raw.githubusercontent.com/Ofadiman/memory-mentor-anywhere/main/install.ps1 | Invoke-Expression
 
 With options:
-    & ([scriptblock]::Create((Invoke-RestMethod -Uri https://raw.githubusercontent.com/Ofadiman/heroes-of-might-and-magic-5/main/install.ps1))) -Action Uninstall
+    & ([scriptblock]::Create((Invoke-RestMethod -Uri https://raw.githubusercontent.com/Ofadiman/memory-mentor-anywhere/main/install.ps1))) -Action Uninstall
 
 .PARAMETER Action
 Install (default), Uninstall or Status.
@@ -30,7 +30,7 @@ param(
     [string]$Action = 'Install',
     [string]$GamePath,
     [string]$PatchFile,
-    [string]$PatchUrl = 'https://raw.githubusercontent.com/Ofadiman/heroes-of-might-and-magic-5/main/exe-patches/unlearn_anywhere.json'
+    [string]$PatchUrl = 'https://raw.githubusercontent.com/Ofadiman/memory-mentor-anywhere/main/exe-patches/unlearn_anywhere.json'
 )
 
 $ErrorActionPreference = 'Stop'

@@ -9,7 +9,7 @@ A patch for **Heroes of Might and Magic V: Tribes of the East**, GOG edition, pa
 3. Paste this command and press Enter:
 
 ```powershell
-Invoke-RestMethod -Uri https://raw.githubusercontent.com/Ofadiman/heroes-of-might-and-magic-5/main/install.ps1 | Invoke-Expression
+Invoke-RestMethod -Uri https://raw.githubusercontent.com/Ofadiman/memory-mentor-anywhere/main/install.ps1 | Invoke-Expression
 ```
 
 It prints `Installed the unlearn-anywhere patch.` when it's done.
@@ -19,7 +19,7 @@ If it says Windows refused to write the file, close PowerShell, open it again wi
 The script finds the game through GOG Galaxy's registry entry. If your copy isn't found, pass its folder, the one that contains `bin\H5_Game.exe`:
 
 ```powershell
-& ([scriptblock]::Create((Invoke-RestMethod -Uri https://raw.githubusercontent.com/Ofadiman/heroes-of-might-and-magic-5/main/install.ps1))) -GamePath "D:\Games\Heroes of Might and Magic V - Tribes of the East"
+& ([scriptblock]::Create((Invoke-RestMethod -Uri https://raw.githubusercontent.com/Ofadiman/memory-mentor-anywhere/main/install.ps1))) -GamePath "D:\Games\Heroes of Might and Magic V - Tribes of the East"
 ```
 
 ## Use
@@ -33,7 +33,7 @@ The game's own rules decide what can be unlearned: for example, an ability can't
 ## Uninstall
 
 ```powershell
-& ([scriptblock]::Create((Invoke-RestMethod -Uri https://raw.githubusercontent.com/Ofadiman/heroes-of-might-and-magic-5/main/install.ps1))) -Action Uninstall
+& ([scriptblock]::Create((Invoke-RestMethod -Uri https://raw.githubusercontent.com/Ofadiman/memory-mentor-anywhere/main/install.ps1))) -Action Uninstall
 ```
 
 `-Action Status` shows whether the patch is installed. You can also undo it by hand: copy `bin\H5_Game.exe.orig` over `bin\H5_Game.exe`, or use **Verify / Repair** in GOG Galaxy.
