@@ -5,7 +5,8 @@ Port of "unlearn anywhere" to Heroes of Might and Magic V without expansions, wh
 unlearn feature of its own. On the hero screen's skills page (a skill) or abilities page (a skill
 or an ability), a double click lowers it by one level when the game's rules allow it: a skill
 can't drop below the number of its learned abilities, an ability can't go while a learned ability
-needs it, and the class skill and class abilities stay. There is no dialog and no price yet.
+needs it, and the class skill and class abilities stay. A dialog asks for confirmation first; its
+texts come from a small mod archive that `apply` writes to UserMODs/. There is no price yet.
 
 Usage:
     python3 exe-patches/unlearn_anywhere_base.py status
@@ -30,7 +31,9 @@ import hashlib
 import shutil
 import subprocess
 import tempfile
+import time
 import xml.etree.ElementTree as ET
+import zipfile
 import struct
 import sys
 from pathlib import Path
@@ -58,11 +61,22 @@ HERE = Path(__file__).parent
 SOURCE = HERE / "unlearn_anywhere_base.c"
 SKILLS_HEADER = HERE / "unlearn_anywhere_base_skills.h"
 BINARY = HERE / "unlearn_anywhere_base.bin"
-REGISTER_HOOK = "register_hook"  # must be at the start of the section
+ENTRY = "entry"  # must be at the start of the section: jumps to register_hook and dialog_hook
+REGISTER_HOOK_VA = NEW_SECTION_VA
+DIALOG_HOOK_VA = NEW_SECTION_VA + 5
 
 # End of the hero screen's message registration (0x851fe0): add esp,4; pop esi; mov esp,ebp; pop ebp; ret
 REGISTRATION_END_VA = 0x8529D2
 REGISTRATION_END = bytes.fromhex("83c404 5e 8be5 5d c3")
+
+# Texts for the confirmation dialog: the hero screen's related-texts tables with two more entries
+# (UnlearnHeader, UnlearnWarning) and their Polish texts, packed into a mod archive.
+MOD_SOURCE = HERE / "unlearn_anywhere_base_mod"
+MOD_NAME = "memory-mentor-anywhere-base.h5u"
+
+# Start of the hero screen's dialog callback (0x8e8aa0): push ecx; mov eax,[esp+8]
+DIALOG_CALLBACK_VA = 0x8E8AA0
+DIALOG_CALLBACK = bytes.fromhex("51 8b442408")
 
 OLD_BIND_LINE = "bind hero_unlearn_skill 'F'"
 
@@ -107,8 +121,14 @@ PATCHES = [
     (
         REGISTRATION_END_VA,
         REGISTRATION_END,
-        b"\xe9" + rel32(REGISTRATION_END_VA + 5, NEW_SECTION_VA) + b"\xcc" * 3,
+        b"\xe9" + rel32(REGISTRATION_END_VA + 5, REGISTER_HOOK_VA) + b"\xcc" * 3,
         "hero screen message registration: also register win_left_button_dblclk",
+    ),
+    (
+        DIALOG_CALLBACK_VA,
+        DIALOG_CALLBACK,
+        b"\xe9" + rel32(DIALOG_CALLBACK_VA + 5, DIALOG_HOOK_VA),
+        "hero screen dialog callback: handle the unlearn confirmation",
     ),
 ]
 
@@ -148,6 +168,20 @@ def input_cfgs(game_dir: Path) -> list[Path]:
     # input_a1.cfg and input_a2.cfg, so input.cfg only matches the base game's.
     paths += sorted(Path("/mnt/c/Users").glob("*/Documents/My Games/Heroes of Might and Magic V*/Profiles/*/input.cfg"))
     return [p for p in paths if p.exists()]
+
+
+def install_mod(game_dir: Path) -> None:
+    """Pack the dialog texts into UserMODs/. Entries get the current time so they win over data.pak."""
+    target = game_dir / "UserMODs" / MOD_NAME
+    target.parent.mkdir(exist_ok=True)
+    now = time.localtime()[:6]
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+        for path in sorted(MOD_SOURCE.rglob("*")):
+            if path.is_file():
+                info = zipfile.ZipInfo(path.relative_to(MOD_SOURCE).as_posix(), now)
+                info.compress_type = zipfile.ZIP_DEFLATED
+                archive.writestr(info, path.read_bytes())
+    print(f"  {target}: dialog texts")
 
 
 def remove_old_binding(cfg: Path) -> None:
@@ -237,11 +271,11 @@ def build(game_dir: Path) -> None:
             check=True,
         )
         elf = Path(tmp) / "code.elf"
-        subprocess.run(["ld", "-m", "elf_i386", "-T", str(script), "-e", REGISTER_HOOK, str(obj), "-o", str(elf)], check=True)
+        subprocess.run(["ld", "-m", "elf_i386", "-T", str(script), "-e", ENTRY, str(obj), "-o", str(elf)], check=True)
         subprocess.run(["objcopy", "-O", "binary", "-j", ".text", str(elf), str(BINARY)], check=True)
         nm = subprocess.run(["nm", str(elf)], check=True, capture_output=True, text=True).stdout
     address = {line.split()[2]: int(line.split()[0], 16) for line in nm.splitlines() if len(line.split()) == 3}
-    assert address[REGISTER_HOOK] == NEW_SECTION_VA, "register_hook must be first"
+    assert address[ENTRY] == NEW_SECTION_VA, "entry must be first"
     print(f"Built {BINARY.name}: {BINARY.stat().st_size} bytes; on_double_click at {address['on_double_click']:#x}.")
 
 
@@ -266,6 +300,7 @@ def main() -> None:
             state = "patched by this version of the script"
         print(f"{exe.name}: {state}")
         print(f"backup {orig.name}: {'present' if orig.exists() else 'missing'}")
+        print(f"UserMODs/{MOD_NAME}: {'present' if (game_dir / 'UserMODs' / MOD_NAME).exists() else 'missing'}")
         return
 
     if args.action == "revert":
@@ -276,6 +311,10 @@ def main() -> None:
         except PermissionError:
             sys.exit(f"Can't write {exe}. Close the game and try again.")
         print(f"Restored {exe} from {orig.name}.")
+        mod = game_dir / "UserMODs" / MOD_NAME
+        if mod.exists():
+            mod.unlink()
+            print(f"Removed {mod}.")
         for cfg in input_cfgs(game_dir):
             remove_old_binding(cfg)
         return
@@ -298,6 +337,7 @@ def main() -> None:
     for addr, _, _, why in PATCHES:
         print(f"  0x{addr:x}: {why}")
     print(f"  0x{NEW_SECTION_VA:x}: new section .h5mod")
+    install_mod(game_dir)
     for cfg in input_cfgs(game_dir):
         remove_old_binding(cfg)
 

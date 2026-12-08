@@ -135,4 +135,16 @@ The code is C (`exe-patches/unlearn_anywhere_base.c`), compiled by `unlearn_anyw
 
 Checked in game on 2026-12-08: the user reported that double-clicking skills and abilities unlearns them, so `win_left_button_dblclk` reaches the screen's observer and the hit tests work. Not yet verified: each rule case on its own, saving and loading after an unlearn, learning a removed skill again, and the stat undo.
 
-Known limits: spells taught by abilities stay, the stats from skill `3` stay, the hero gets nothing back for the removed skill, there's no confirmation or price, the meeting screen (two heroes) is ignored, and it works on any hero the screen shows, including other players' heroes. Unlearning bypasses the command queue, so it's meant for single-player only.
+### Confirmation dialog (step 2b)
+
+The double click now opens the hero screen's own message box instead of unlearning at once; "yes" unlearns. Found by reading the disassembly on 2026-12-08:
+
+- `0x7c9870` opens the message box: `ecx` = callback object (the screen's `+0x184`), `edx` = an id, then five stack arguments (`ret 0x14`): button style `1`, `1`, header text, body text, `1`. "Yes" (`0x7c9e70`) calls the callback's first virtual function with the id, "no" (`0x7c9e30`) its second, which for the screen is an empty `ret 4` (`0x434a10`).
+- The screen's first callback function is `0x8e8aa0` (vtable `0xfb4898`): `0xb92c1301` dismisses the hero, `0xb92c1300` is another dialog. The patch replaces its first 5 bytes (`push ecx; mov eax,[esp+8]`) with a jump to `dialog_hook`, which sends the id `0x4d4d4101` to `on_confirm` and runs the replaced instructions for any other id.
+- Texts come from the screen's related-texts table at `+0xa0`: `table = [screen+0xa0] + 4`, adjusted by the virtual base offset `[[table]+8]`, then vfunc `+0x100(&name)`, where `name` is `{begin, end, capacity}`. The result goes straight to the message box; the caller doesn't release it. The table is `UI/HeroScreen2/HeroScreen.(WindowRelatedTexts).xdb` for `UI/HeroScreen.(WindowScreen).xdb` and `UI/HeroScreen3/...` for `HeroScreen3`; which screen the base game loads wasn't checked, so the mod changes both.
+- The existing texts don't fit (`AreYouSure` is about leaving the default-options section), so `apply` writes `UserMODs/memory-mentor-anywhere-base.h5u` from `exe-patches/unlearn_anywhere_base_mod/`: both tables with `UnlearnHeader` and `UnlearnWarning` added, and their texts in UTF-16 LE with a BOM, worded like Tribes of the East's ("Zapomnij talent"). The base program contains the pattern `UserMODs/*.h5u`. `revert` deletes the archive.
+- The clicked entry is kept in the section's data until the answer; `on_confirm` checks that the same hero is still shown and the rules still allow it.
+
+Not yet verified in game: that the base game loads the archive from `UserMODs/`, the texts, and what the text lookup returns for a missing name (without the archive).
+
+Known limits: spells taught by abilities stay, the stats from skill `3` stay, the hero gets nothing back for the removed skill, there's no price, the dialog doesn't name the skill, the meeting screen (two heroes) is ignored, and it works on any hero the screen shows, including other players' heroes. Unlearning bypasses the command queue, so it's meant for single-player only.

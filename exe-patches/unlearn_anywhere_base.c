@@ -5,8 +5,12 @@
  * Addresses and offsets are documented in docs/exe-patching.md ("Base game").
  *
  * Double-clicking a skill on the hero screen's skills page, or a skill or ability on its
- * abilities page, lowers it by one level (an ability has one level) when the game's rules allow
- * it, undoes its one-time effects, recalculates the hero and redraws the pages.
+ * abilities page, asks for confirmation when the game's rules allow unlearning it. On "yes" it
+ * lowers it by one level (an ability has one level), undoes its one-time effects, recalculates the
+ * hero and redraws the pages.
+ *
+ * The section starts with two jumps at fixed addresses that the patch targets:
+ * 0x1383000 register_hook, 0x1383005 dialog_hook.
  */
 
 #include "unlearn_anywhere_base_skills.h"
@@ -33,6 +37,11 @@ typedef struct {
 #define hero_after_learn ((void(THISCALL *)(void *hero))0xcee930)
 #define hero_changed ((void(THISCALL *)(void *hero))0xcb6ba0)
 #define screen_redraw_pages ((void(THISCALL *)(void *screen))0x850d90)
+/* The hero screen's message box (as for dismissing a hero, 0x84db10): callback object, id passed back
+   to the callback's first virtual function (0x8e8aa0 for the screen) on "yes", button style, ?,
+   header text, body text, ?. */
+#define message_box ((void(FASTCALL *)(void *callback, unsigned id, int, int, void *, void *, int))0x7c9870)
+#define UNLEARN_DIALOG 0x4d4d4101u
 
 /* Virtual functions. `I` is the hero's interface pointer (vtable 0x101aaf4), the hero object is I - 0x1c. */
 #define VFN(obj, offset, type) ((type)((*(void ***)(obj))[(offset) / 4]))
@@ -184,6 +193,24 @@ static int alive(void *object) {
     return object && *(int *)((char *)object + 8 + (*(int **)((char *)object + 4))[1]) >= 0;
 }
 
+/* A text of the screen's related-texts table (HeroScreen.(WindowRelatedTexts).xdb), by name. */
+static void *related_text(void *screen, const char *name) {
+    const char *end = name;
+    while (*end) end++;
+    struct {
+        const char *begin, *end, *capacity;
+    } key = {name, end, end};
+    char *table = FIELD(screen, 0xa0, char *) + 4;
+    table += (*(int **)table)[2];
+    return VFN(table, 0x100, void *(THISCALL *)(void *, void *))(table, &key);
+}
+
+/* The entry waiting for the player's answer. */
+static struct {
+    void *screen, *I;
+    int id;
+} pending;
+
 /* Handler for win_left_button_dblclk, registered on the hero screen. */
 THISCALL char on_double_click(void *screen, void *message) {
     void *I = FIELD(screen, 0x1b0, void *);
@@ -196,19 +223,48 @@ THISCALL char on_double_click(void *screen, void *message) {
     int id = 0;
     if (page == 3) id = skill_at((char *)screen + 0x58c, I, point);
     else if (page == 4) id = perk_at((char *)screen + 0x5ac, I, point);
-    if (!id) return 0;
-    unlearn(screen, I, id);
+    if (!id || !can_unlearn(I, id)) return 0;
+    pending.screen = screen;
+    pending.I = I;
+    pending.id = id;
+    message_box((char *)screen + 0x184, UNLEARN_DIALOG, 1, 1, related_text(screen, "UnlearnHeader"),
+                related_text(screen, "UnlearnWarning"), 1);
     return 1;
 }
 
+/* "Yes" in the dialog: called by dialog_hook with the screen. */
+THISCALL void on_confirm(void *screen, unsigned id) {
+    void *I = FIELD(screen, 0x1b0, void *);
+    if (id == UNLEARN_DIALOG && pending.screen == screen && pending.I == I && I && *(unsigned *)I == HERO_VTABLE)
+        unlearn(screen, I, pending.id);
+    pending.screen = 0;
+}
+
 /*
- * Jumped to from the end of the hero screen's message registration (0x8529d2), with the screen in
+ * register_hook: jumped to from the end of the hero screen's message registration (0x8529d2), with the screen in
  * esi. Registers win_left_button_dblclk the way that function registers its messages
  * (0x855940: bool member-function observer), then runs the replaced epilogue.
  */
 __asm__(
     ".section .text.hook,\"ax\"\n"
-    ".globl register_hook\n"
+    ".globl entry\n"
+    "entry:\n"
+    "  .byte 0xe9\n"                /* 0x1383000: jmp register_hook (always rel32) */
+    "  .long register_hook - . - 4\n"
+    "  .byte 0xe9\n"                /* 0x1383005: jmp dialog_hook */
+    "  .long dialog_hook - . - 4\n"
+    /* Replaces the start of the screen's dialog callback (0x8e8aa0, thiscall with ecx = screen + 0x184,
+       one argument: the dialog id, ret 4). Our id goes to on_confirm, others run the replaced
+       instructions (push ecx; mov eax,[esp+8]) and continue at 0x8e8aa5. */
+    "dialog_hook:\n"
+    "  cmpl $0x4d4d4101, 4(%esp)\n"
+    "  jne 1f\n"
+    "  sub $0x184, %ecx\n"
+    "  jmp on_confirm\n"
+    "1:\n"
+    "  push %ecx\n"
+    "  mov 8(%esp), %eax\n"
+    "  jmp 0x8e8aa5\n"
     "register_hook:\n"
     "  add $4, %esp\n"            /* from the replaced code: drop free()'s argument */
     "  push %ebx\n"
