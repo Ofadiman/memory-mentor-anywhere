@@ -11,6 +11,7 @@ Usage:
     python3 exe-patches/unlearn_anywhere.py status
     python3 exe-patches/unlearn_anywhere.py apply
     python3 exe-patches/unlearn_anywhere.py revert
+    python3 exe-patches/unlearn_anywhere.py export   # rewrite unlearn_anywhere.json for install.ps1
 
 The first `apply` copies the untouched program to H5_Game.exe.orig. Every `apply` patches a fresh
 copy of that backup, so running it again replaces an older version of this patch. `revert` copies
@@ -24,6 +25,7 @@ changing it:
 
 import argparse
 import hashlib
+import json
 import shutil
 import struct
 import sys
@@ -195,14 +197,44 @@ def patched_bytes(original: bytes) -> bytes:
     return bytes(data) + section
 
 
+JSON_PATH = Path(__file__).with_suffix(".json")
+
+
+def export_json(original: bytes) -> None:
+    """Write the patch as data for install.ps1, which applies it on Windows without Python."""
+    if sha256(original) != ORIGINAL_SHA256:
+        sys.exit("Need the original program to compute the patched hash; it doesn't match.")
+    data = {
+        "name": "unlearn_anywhere",
+        "original_sha256": ORIGINAL_SHA256,
+        "original_size": ORIGINAL_SIZE,
+        "patched_sha256": sha256(patched_bytes(original)),
+        "edits": [
+            {"offset": offset(addr), "old": old.hex(), "new": new.hex(), "why": why}
+            for addr, old, new, why in PATCHES
+        ],
+        "append": {
+            "hex": SECTION_CODE.hex(),
+            "pad_byte": "cc",
+            "pad_count": NEW_SECTION_SIZE - len(SECTION_CODE),
+        },
+    }
+    JSON_PATH.write_text(json.dumps(data, indent=2) + "\n")
+    print(f"Wrote {JSON_PATH}.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("action", choices=["status", "apply", "revert"])
+    parser.add_argument("action", choices=["status", "apply", "revert", "export"])
     parser.add_argument("--exe", type=Path, default=DEFAULT_EXE, help="path to H5_Game.exe")
     args = parser.parse_args()
 
     exe: Path = args.exe
     orig = exe.with_name(exe.name + ".orig")
+
+    if args.action == "export":
+        export_json((orig if orig.exists() else exe).read_bytes())
+        return
 
     if args.action == "status":
         current = exe.read_bytes()

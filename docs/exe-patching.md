@@ -31,6 +31,8 @@ Each patch is one Python script in `exe-patches/` with `status`, `apply` and `re
 2. copies the untouched program to `H5_Game.exe.orig` the first time, and never overwrites that copy,
 3. patches a fresh copy of `.orig` each time, checking the original bytes at every address first.
 
+`install.ps1` in the repository root applies a patch on Windows without Python, from a JSON description of it (`exe-patches/<name>.json`: file offsets with old and new bytes, appended bytes, and the SHA-256 of the original and the patched program). Run `python3 exe-patches/<name>.py export` after every change to a patch, with the original program available next to the game's `H5_Game.exe` as `.orig`, and commit the JSON with it: the installer downloads the JSON from the `main` branch on GitHub. Checked on 2026-12-08 with Windows PowerShell 5.1 on a copy of the program: install, status and uninstall give the same bytes as the Python script.
+
 Because each script starts from `.orig`, applying one patch script undoes any other. Combine patches into one script, or change the scripts to stack, before using two at once.
 
 ## Hero screen: unlearning skills (`exe-patches/unlearn_anywhere.py`)

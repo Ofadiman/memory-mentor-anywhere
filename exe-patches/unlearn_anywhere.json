@@ -1,0 +1,103 @@
+{
+  "name": "unlearn_anywhere",
+  "original_sha256": "3eb6fce81071f48631360202d81d41c67b09d8b1807105b1f22c402e15d16268",
+  "original_size": 14330368,
+  "patched_sha256": "59c241f125b876b687c469196f42326e8704b9be6f34796ce0e0699b9647d356",
+  "edits": [
+    {
+      "offset": 358,
+      "old": "0500",
+      "new": "0600",
+      "why": "PE header: 6 sections instead of 5"
+    },
+    {
+      "offset": 432,
+      "old": "0050f000",
+      "new": "0060f000",
+      "why": "PE header: SizeOfImage covers .h5mod"
+    },
+    {
+      "offset": 446,
+      "old": "4081",
+      "new": "0081",
+      "why": "PE header: clear DYNAMIC_BASE so the program always loads at 0x400000; the new code uses absolute addresses of game strings"
+    },
+    {
+      "offset": 800,
+      "old": "00000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "new": "2e68356d6f640000001000000050f0000010000000aada0000000000000000000000000020000060",
+      "why": "PE header: section entry for .h5mod"
+    },
+    {
+      "offset": 3491584,
+      "old": "83b9dc070000060f84",
+      "new": "83b9e4070000000f85",
+      "why": "hero_unlearn_skill handler: act whenever a skill is selected, not only at a Memory Mentor"
+    },
+    {
+      "offset": 3491606,
+      "old": "83bfdc07000006750c",
+      "new": "83bfe407000000740c",
+      "why": "dismiss_hero handler: open the unlearn dialog when a skill is selected"
+    },
+    {
+      "offset": 3526326,
+      "old": "83bedc07000006",
+      "new": "e8952609006690",
+      "why": "left click: select skills in modes 0, 4 and 6"
+    },
+    {
+      "offset": 3526390,
+      "old": "83bedc07000006",
+      "new": "e8552609006690",
+      "why": "double click: same as left click"
+    },
+    {
+      "offset": 4126032,
+      "old": "cccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "new": "83bedc07000000741083bedc07000004740783bedc07000006c3",
+      "why": "helper: ZF=1 when the mode is 0, 4 or 6"
+    },
+    {
+      "offset": 3525605,
+      "old": "e82661ffff",
+      "new": "e81678ba00",
+      "why": "selection change: also swap the jog dial button between dismiss and unlearn"
+    },
+    {
+      "offset": 3525667,
+      "old": "e8e860ffff",
+      "new": "e8d877ba00",
+      "why": "selection change: also swap the jog dial button between dismiss and unlearn"
+    },
+    {
+      "offset": 3526238,
+      "old": "e8ad5effff",
+      "new": "e89d75ba00",
+      "why": "selection change: also swap the jog dial button between dismiss and unlearn"
+    },
+    {
+      "offset": 3526303,
+      "old": "e86c5effff",
+      "new": "e85c75ba00",
+      "why": "selection change: also swap the jog dial button between dismiss and unlearn"
+    },
+    {
+      "offset": 3525519,
+      "old": "8b8ea8010000528b01ff105ec3",
+      "new": "e9b679ba00cccccccccccccccc",
+      "why": "unlearn confirm: after sending the command, put the dismiss-hero button back"
+    },
+    {
+      "offset": 3522695,
+      "old": "837f9806756a",
+      "new": "660f1f440000",
+      "why": "screen update: once an unlearn has gone through, redraw the skill pages and clear the pending unlearn (+0x7e8) in every mode, not only at a Memory Mentor"
+    }
+  ],
+  "append": {
+    "hex": "5356575589ceff742414e801e944ff81eed00500008b86dc07000085c0740983f8040f858700000083bee407000000741368ec69f60068d069f600e876000000b201eb5a688069f60068346af600e86300000030d28b8eb401000085c9740d8b41048b4004837c0808007d328b8ea40100008b01ff5074ffb6b001000089c18b10ff523c84c0b200741483bedc07000001740b80be60070000007402b2010fb6d28b8e3c0700008b01526a02ff50085d5f5e5bc2040083ec30ff7424348d4c2404e87a781dffff7424388d4c2410e86d781dff8b8ea00000008b41048d49040348088b018d142452ff900c01000089c78d4c240ce807cc2bff8944241885c07403ff4008c644241c00578d4c2424e89d781dffc744242c00000000ff74240ce8ec831dff83c404ff3424e8e1831dff83c4048b8e3c0700008b018d542418526a02ff500483c430c208008b8ea8010000528b01ff108d8ed00500006a00e89efeffff5ec3",
+    "pad_byte": "cc",
+    "pad_count": 3740
+  }
+}

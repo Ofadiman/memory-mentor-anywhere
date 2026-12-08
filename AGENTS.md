@@ -28,4 +28,4 @@ This file tells you which document to read. Read only the documents that match y
 
 - Each topic gets one file in `docs/`, and each file gets one bullet in the documentation map above.
 - When you learn something about the engine that isn't obvious, add it to the doc for that topic.
-- Record repository layout and build commands here and in `docs/mod-packaging.md` when they're created. At the time of writing the repository contains these documentation files and `exe-patches/`, one Python script per patch to `H5_Game.exe`, with the assembly source of any added code (see [docs/exe-patching.md](docs/exe-patching.md)).
+- Record repository layout and build commands here and in `docs/mod-packaging.md` when they're created. At the time of writing the repository contains these documentation files and `exe-patches/`, one Python script per patch to `H5_Game.exe`, with the assembly source of any added code and a JSON export used by `install.ps1`; `README.md` holds the player-facing install instructions (see [docs/exe-patching.md](docs/exe-patching.md)).
