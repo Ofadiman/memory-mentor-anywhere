@@ -8,17 +8,16 @@
 
 ## Building
 
-`zip` isn't installed, so build with Python:
+Build with 7-Zip, from **inside** the source folder, so the paths in the archive start at the game's top-level folders:
 
-```python
-# build_mod.py SRC_DIR OUT_FILE
-import sys, zipfile, pathlib
-src, out = pathlib.Path(sys.argv[1]), sys.argv[2]
-with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-    for p in sorted(src.rglob("*")):
-        if p.is_file():
-            z.write(p, p.relative_to(src).as_posix())   # forward slashes, no leading slash
+```bash
+find "$SRC" -type f -exec touch {} +                # give every entry the current time
+cd "$SRC" && 7zz a -tzip -mx=9 "$OUT/mymod.h5u" .   # -tzip is needed: the .h5u extension doesn't tell 7-Zip the format
 ```
+
+- **Run `touch` first.** A file you extracted from the game and left unchanged keeps its 2007 or 2008 date. The game would then use the copy in `data.pak` or `a2p1-data.pak` instead of yours. 7-Zip stores each file's modification time, so touching the files makes your copies the newest.
+- 7-Zip writes forward slashes, no leading `/`, and separate entries for folders. All of these are fine. Checked here with a test build.
+- Delete the old archive before rebuilding. `7zz a` adds to an existing archive and doesn't remove files you've deleted from the source.
 
 No repository build layout exists yet. When you create one, for example `src/` for files that mirror the game paths and a build script, record it here and in `AGENTS.md`.
 

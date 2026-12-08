@@ -20,7 +20,7 @@ This file tells you which document to read. Read only the documents that match y
 2. **Start from the file the game actually uses.** When the same path exists in more than one archive, the copy with the newest timestamp wins. Tribes of the East's `a2p1-data.pak` overrides 481 files in `data.pak`. See [docs/game-data.md](docs/game-data.md#override-resolution).
 3. **Keep encodings intact.** `.xdb` files are UTF-8 XML. In-game `.txt` files are UTF-16 LE with a BOM. Saving them in the wrong encoding fails without any error. See [docs/text-and-localization.md](docs/text-and-localization.md).
 4. **Player-facing text is Polish.** The installed language is Polish only (`pl-PL`), so any text you add has to be in Polish.
-5. **Use Python's `zipfile` for archives.** `zip`, `unzip`, `7z` and `pdftotext` are not installed. Run Python that reads game archives with `python3 -I`.
+5. **Use 7-Zip (`7zz`) for archives.** It's installed for this project through mise. Run it as `mise exec -- 7zz …` unless your shell already has mise activated in the project. Commands are in [docs/game-data.md](docs/game-data.md#archives) and [docs/mod-packaging.md](docs/mod-packaging.md#building).
 6. **Mark what you haven't checked.** These docs separate what was checked in this install from what comes from community knowledge. When you check something new, update the matching doc and remove its "not yet verified" note.
 
 ## Keeping these docs current

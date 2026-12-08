@@ -40,8 +40,12 @@ Your Windows user name is `ofadi`, while your WSL user name is `ofadiman`.
 
 ## Tools available in WSL
 
-- `python3` (3.14). Use its `zipfile` and `xml.etree` modules for all archive and XML work.
-- Not installed: `zip`, `unzip`, `7z`, `pdftotext`. Install them only if you ask for it.
+- Project tools, installed through mise and pinned in `mise.toml`:
+  - `7zz` (7-Zip 26.06) for listing, extracting and building archives
+  - `prettier` for formatting
+  - `lefthook` for git hooks
+- `python3` (3.14), from the global mise config. Useful for XML work (`xml.etree`) and text encoding.
+- Not installed: `zip`, `unzip`, `pdftotext`. Install them only if you ask for it.
 - The game and the editor are Windows programs. An agent can't launch or watch them from WSL, so you test in-game by hand.
 
 ## Working with the Windows mount

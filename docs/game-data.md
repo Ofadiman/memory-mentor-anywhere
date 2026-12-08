@@ -4,13 +4,22 @@
 
 Every `.pak` file in `data/` is a **plain ZIP archive**: it starts with the `PK\x03\x04` signature and uses deflate compression. Map files (`.h5m`) and mod archives use the same format. The game merges all loaded archives into one virtual file system, and file paths inside it start with `/`, for example `/GameMechanics/Creature/...`.
 
+Use 7-Zip (`7zz`). Wildcards and paths refer to files inside the archive:
+
 ```bash
-python3 -I - "$GAME/data/data.pak" <<'EOF'
-import sys, zipfile
-z = zipfile.ZipFile(sys.argv[1])
-print(z.read("GameMechanics/Creature/Creatures/Haven/Griffin.xdb").decode())
-EOF
+# list entries (date, size, path); -ba drops the header
+7zz l -ba "$GAME/data/a2p1-data.pak" 'GameMechanics/RefTables/*'
+
+# print one file to stdout
+7zz e -so "$GAME/data/data.pak" 'GameMechanics/Creature/Creatures/Haven/Griffin.xdb'
+
+# extract files with their folder structure into a working folder
+7zz x -y -o"$WORK" "$GAME/data/data.pak" 'GameMechanics/Creature/Creatures/Haven/*'
 ```
+
+Extracted files keep the **original archive date** (for example 2007-08-03), not the time you extracted them. See [mod-packaging.md](mod-packaging.md#building) for why that matters.
+
+`texts.pak` includes separate entries for folders, and `a2p1-data.pak` doesn't, so the game accepts archives either way.
 
 ## Override resolution
 
