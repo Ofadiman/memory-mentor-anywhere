@@ -1,2 +1,10 @@
 [tools]
+lefthook = "2.3.2"
 "npm:prettier" = "3.10.2"
+
+[hooks]
+enter = "lefthook install >/dev/null"
+postinstall = "lefthook install >/dev/null"
+
+[settings]
+experimental = true
