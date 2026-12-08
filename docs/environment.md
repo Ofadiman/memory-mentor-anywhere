@@ -36,6 +36,12 @@ GAME=/mnt/c/Program Files (x86)/GOG Galaxy/Games/Heroes of Might and Magic V - T
 
 The profile and save folder is `/mnt/c/Users/ofadi/Documents/My Games/Heroes of Might and Magic V - Dzikie Hordy/Profiles`. It holds `global_a2.cfg`, `HallOfFame.sav`, and a profile folder `Ofadiman/` containing `user_a2.cfg`, `input_a2.cfg` and `Saves/`.
 
+### Screenshots
+
+The game binds Print Screen to its own `screenshot` command (`bind screenshot 'SYSRQ'` in `input_a2.cfg`), so the Windows Snipping Tool doesn't open while the game has focus. The engine writes uncompressed 32-bit BGRA `.tga` files (about 33 MB at 3840×2160) to `<game>/screenshots/ScrnShot_DDMMYY_HHMMSSmmm.tga`, resolved from the working folder `bin/` as `..\screenshots`. It doesn't create that folder: until it exists, Print Screen saves nothing and shows no error. The folder was created on 2026-12-08, and a screenshot saved there was checked. The executable also contains a `screenshotHQ` command that writes to `..\screenshotsHQ`. Its key binding hasn't been checked.
+
+Print Screen doesn't always work: in a later game session on 2026-12-08 it saved nothing, on the adventure map or in the hero screen, and no file appeared anywhere on C:. The cause wasn't found. **Win + Shift + S** (Windows Snipping Tool) works while the game runs. It copies a PNG to the clipboard, which the user can paste into Claude Code. Its temporary copy lands in `C:\Users\ofadi\AppData\Local\Packages\MicrosoftWindows.Client.Core_cw5n1h2txyewy\TempState\ScreenClip\`.
+
 Your Windows user name is `ofadi`, while your WSL user name is `ofadiman`.
 
 ## Tools available in WSL

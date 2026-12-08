@@ -1,0 +1,106 @@
+refresh:
+  push ebx
+  push esi
+  push edi
+  push ebp
+  mov esi, ecx
+  push dword ptr [esp+0x14]
+  call 0x753910
+  sub esi, 0x5d0
+  mov eax, dword ptr [esi+0x7dc]
+  test eax, eax
+  je ok
+  cmp eax, 4
+  jne done
+ok:
+  cmp dword ptr [esi+0x7e4], 0
+  je deselect
+  push 0xf669ec
+  push 0xf669d0
+  call setbtn
+  mov dl, 1
+  jmp enable
+deselect:
+  push 0xf66980
+  push 0xf66a34
+  call setbtn
+  xor dl, dl
+  mov ecx, dword ptr [esi+0x1b4]
+  test ecx, ecx
+  je c1
+  mov eax, dword ptr [ecx+4]
+  mov eax, dword ptr [eax+4]
+  cmp dword ptr [eax+ecx+8], 0
+  jge enable
+c1:
+  mov ecx, dword ptr [esi+0x1a4]
+  mov eax, dword ptr [ecx]
+  call dword ptr [eax+0x74]
+  push dword ptr [esi+0x1b0]
+  mov ecx, eax
+  mov edx, dword ptr [eax]
+  call dword ptr [edx+0x3c]
+  test al, al
+  mov dl, 0
+  je enable
+  cmp dword ptr [esi+0x7dc], 1
+  je enable
+  cmp byte ptr [esi+0x760], 0
+  je enable
+  mov dl, 1
+enable:
+  movzx edx, dl
+  mov ecx, dword ptr [esi+0x73c]
+  mov eax, dword ptr [ecx]
+  push edx
+  push 2
+  call dword ptr [eax+8]
+done:
+  pop ebp
+  pop edi
+  pop esi
+  pop ebx
+  ret 4
+setbtn:
+  sub esp, 0x30
+  push dword ptr [esp+0x34]
+  lea ecx, [esp+4]
+  call 0x4dc940
+  push dword ptr [esp+0x38]
+  lea ecx, [esp+0x10]
+  call 0x4dc940
+  mov ecx, dword ptr [esi+0xa0]
+  mov eax, dword ptr [ecx+4]
+  lea ecx, [ecx+4]
+  add ecx, dword ptr [eax+8]
+  mov eax, dword ptr [ecx]
+  lea edx, [esp]
+  push edx
+  call dword ptr [eax+0x10c]
+  mov edi, eax
+  lea ecx, [esp+0xc]
+  call 0x5c1d00
+  mov dword ptr [esp+0x18], eax
+  test eax, eax
+  je n1
+  inc dword ptr [eax+8]
+n1:
+  mov byte ptr [esp+0x1c], 0
+  push edi
+  lea ecx, [esp+0x24]
+  call 0x4dc9b0
+  mov dword ptr [esp+0x2c], 0
+  push dword ptr [esp+0xc]
+  call 0x4dd510
+  add esp, 4
+  push dword ptr [esp]
+  call 0x4dd510
+  add esp, 4
+  mov ecx, dword ptr [esi+0x73c]
+  mov eax, dword ptr [ecx]
+  lea edx, [esp+0x18]
+  push edx
+  push 2
+  call dword ptr [eax+4]
+  add esp, 0x30
+  ret 8

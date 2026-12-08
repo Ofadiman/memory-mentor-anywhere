@@ -3,7 +3,7 @@
 ## Principles
 
 - A mod is a **ZIP archive** holding only the files it adds or overrides, at the same paths they have in the game's file system. Don't include a leading `/`. Example: `GameMechanics/Creature/Creatures/Haven/Griffin.xdb`.
-- **Never change or replace** `data/*.pak`. To uninstall a mod, delete its archive.
+- Prefer a mod archive to changing `data/*.pak`: to uninstall a mod, delete its archive. If you do change a game file, back it up first (rule 1 in `AGENTS.md`).
 - Give the files in the archive a **timestamp newer than the game files**. Archive entries default to their file modification time, so recently edited files are already newer. Never write entries with a 1980 (ZIP epoch) date: the game reads them and then ignores them. See [game-data.md](game-data.md#override-resolution).
 
 ## Building
