@@ -35,7 +35,7 @@ Because each script starts from `.orig`, applying one patch script undoes any ot
 
 ## Hero screen: unlearning skills (`exe-patches/unlearn_anywhere.py`)
 
-Found by reading the disassembly. Checked in game on 2026-12-08: selecting with a click, double-click and the button all open the unlearn dialog outside a Memory Mentor, and the button shows the Memory Mentor's unlearn icon while something is selected (third version). Unlearning more than once per opening of the screen (fourth version) is **not yet verified**.
+Found by reading the disassembly. Checked in game on 2026-12-08: selecting with a click, double-click and the button all open the unlearn dialog outside a Memory Mentor, and the button shows the Memory Mentor's unlearn icon while something is selected. Unlearning several skills in a row and the redraw of the skill pages after each one (fifth version) are **not yet verified**.
 
 The hero screen object keeps a mode at `+0x7dc`. The function at `0x75c430` works it out each time the screen opens (code at `0x75c722`):
 
@@ -53,7 +53,7 @@ Mode 6 restricts the screen to the skills (page 3) and abilities (page 4) pages,
 - `+0x7e4` is the selected skill or ability. A left click (`win_left_button_down`, handler `0x75dab0`) selects one; a double click (`win_left_button_dblclk`, handler `0x75daf0`) selects it and opens the unlearn dialog. Both handlers only act in mode 6.
 - Jog dial slot 2 sends `dismiss_hero` in every mode; only its icon and tooltip change. The `dismiss_hero` message handler (`0x755310`) opens the unlearn dialog in mode 6 and the dismiss dialog otherwise. `hero_unlearn_skill` is a keyboard command (`bind hero_unlearn_skill 'F'` in `input_a2.cfg`); its handler (`0x755300`) jumps to the same code in mode 6.
 - The unlearn dialog (`0x75d4c0`) and the confirm step (`0x75d6a0`, which sends `NWorld::CUnlearnHeroSkillCmd`) don't check the mode or the Memory Mentor. The price comes from the hero object (virtual function `+0x33c`), and the gold check uses the player's resources.
-- The confirm step stores the skill in `+0x7e8` (and the new mastery in `+0x7ec`) and never clears it while the screen is open; it's only reset when the screen opens (`0x75c20c`). The dialog, the confirm step and both click handlers refuse to act while `+0x7e8` is set, so the original game allows one unlearn per opening of the hero screen. Seen in game with the third version: only one skill could be unlearned at a time. That reopening the screen allows another wasn't checked.
+- The confirm step stores the skill in `+0x7e8` and the mastery it will drop to in `+0x7ec`, and clears the selection (`+0x7e4`) directly, without the selection-highlight call. While `+0x7e8` is set, the dialog, the confirm step and both click handlers refuse to act. The screen's update function (`0x75c980`, reached through `0x762c35` with `this` = screen + `0x844`) checks on each update whether the skill's mastery has dropped to `+0x7ec`. When it has, it redraws the skills and abilities pages (`0x763620`, `0x762d80`, `0x7634d0`) and clears `+0x7e8` and `+0x7ec`. That check only runs in mode 6, so outside a Memory Mentor the pages are never redrawn and the lock stays until the screen is reopened. Seen in game: a version that cleared `+0x7e8` straight after confirming allowed several unlearns, but the pages kept showing the old skills.
 - Which skills and abilities can be unlearned is decided by the hero (`NWorld::CHero` virtual function `+0x334`, `0xc28d10`): the hero's level (`+0x64`) must be at least a stored minimum (`+0xd8`), a skill needs fewer abilities than its mastery, the faction skill can't go below its starting level, and an ability can't be removed while another ability depends on it. Clicking anything else selects nothing.
 - The price is `500 × ceil(sqrt(level))` (`0xc29020`), so 500 gold at level 1. A Memory Mentor dialog showing 500 gold for a level 1 hero matches this.
 - The jog dial is built by `0x7581b0`, called from the screen refresh at `0x75add0`. **Don't call it a second time on an open screen**: it creates a new jog dial object (`0x7fd190`) without removing the old one, so the buttons don't visibly change and each press is handled twice (two dialogs, each needing OK). This was seen in game with an earlier version of the patch.
@@ -65,15 +65,15 @@ The patch:
 1. makes the two click handlers act in modes 0, 4 and 6, through a helper at `0x7f0150`,
 2. makes the `dismiss_hero` and `hero_unlearn_skill` handlers open the unlearn dialog whenever a skill is selected, in any mode. So `F` also unlearns the selected skill,
 3. adds a section `.h5mod` (RVA `0xf05000`, address `0x1305000`, appended at the end of the file) with code assembled from `exe-patches/unlearn_anywhere.asm`. The four calls that update the selection highlight (`0x753910`) go through it. In modes 0 and 4 it then puts the unlearn button in jog dial slot 2 while something is selected, and the dismiss-hero button otherwise, with the dismiss button's usual enabled state,
-4. replaces the end of the confirm step (`0x75d78f`) with a jump to `.h5mod`, which sends the command as before and then clears `+0x7e8`, so more than one skill can be unlearned without reopening the screen. This also applies at a Memory Mentor,
-5. updates the PE header for the new section (section count, SizeOfImage, section entry) and clears `DYNAMIC_BASE`, so the program always loads at `0x400000` and the absolute addresses of game strings in the new code stay valid.
+4. removes the mode 6 check from the screen update (`0x75c980`, at `0x75cc87`), so the pages are redrawn and the lock released after every unlearn in any mode,
+5. replaces the end of the confirm step (`0x75d78f`) with a jump to `.h5mod`, which sends the command as before and then runs the button swap with no selection, so the dismiss-hero button comes back,
+6. updates the PE header for the new section (section count, SizeOfImage, section entry) and clears `DYNAMIC_BASE`, so the program always loads at `0x400000` and the absolute addresses of game strings in the new code stay valid.
 
 The program has no digital signature and nothing after `.reloc`, so appending a section is safe. The `int3` caves were too small for the jog dial code (330 bytes).
 
 Known limits of this version:
 
 - Click an empty slot to clear the selection and get the dismiss-hero button back.
-- After an unlearn, the jog dial may keep the unlearn icon until the screen refreshes.
 - Each button swap leaks one small tooltip string and one reference to the button resource.
 - Unlearnable skills aren't greyed out outside a Memory Mentor.
 - A selected skill stays selected after switching to another page.

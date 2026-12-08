@@ -106,14 +106,18 @@ n1:
   call dword ptr [eax+4]
   add esp, 0x30
   ret 8
-# unlock_tail: offset 330 (0x14a). Replaces the end of the unlearn confirm step (0x75d78f-0x75d79b),
-# which sends NWorld::CUnlearnHeroSkillCmd and keeps screen+0x7e8 set, so that no second unlearn is
-# possible until the screen is reopened. This version clears +0x7e8 after sending the command.
-unlock_tail:
+# confirm_tail: offset 330 (0x14a). Replaces the end of the unlearn confirm step (0x75d78f-0x75d79b),
+# which sends NWorld::CUnlearnHeroSkillCmd. The confirm step clears the selection (+0x7e4) without
+# going through the selection-highlight call, so the jog dial would keep the unlearn icon while the
+# button already means "dismiss hero". After sending the command as before, this runs `refresh`
+# with no selection, which puts the dismiss-hero button back.
+confirm_tail:
   mov ecx, dword ptr [esi+0x1a8]
   push edx
   mov eax, dword ptr [ecx]
   call dword ptr [eax]
-  mov dword ptr [esi+0x7e8], 0
+  lea ecx, [esi+0x5d0]
+  push 0
+  call refresh
   pop esi
   ret
