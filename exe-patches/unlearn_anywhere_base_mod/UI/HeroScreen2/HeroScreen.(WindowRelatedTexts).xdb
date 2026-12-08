@@ -53,5 +53,9 @@
 			<TextName>UnlearnWarning</TextName>
 			<text href="UnlearnWarning.txt"/>
 		</Item>
+		<Item>
+			<TextName>UnlearnNoMoney</TextName>
+			<text href="UnlearnNoMoney.txt"/>
+		</Item>
 	</texts>
 </WindowRelatedTexts>

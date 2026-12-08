@@ -5,9 +5,11 @@
  * Addresses and offsets are documented in docs/exe-patching.md ("Base game").
  *
  * Double-clicking a skill on the hero screen's skills page, or a skill or ability on its
- * abilities page, asks for confirmation when the game's rules allow unlearning it. On "yes" it
- * lowers it by one level (an ability has one level), undoes its one-time effects, recalculates the
- * hero and redraws the pages.
+ * abilities page, asks for confirmation when the game's rules allow unlearning it, naming it and
+ * its price (as in Tribes of the East: 500 gold times the square root of the hero's level, rounded
+ * up). On "yes" it takes the gold from the hero's owner, lowers the entry by one level (an ability
+ * has one level), undoes its one-time effects, recalculates the hero and redraws the pages. Without
+ * enough gold it says so instead.
  *
  * The section starts with two jumps at fixed addresses that the patch targets:
  * 0x1383000 register_hook, 0x1383005 dialog_hook.
@@ -27,6 +29,12 @@ typedef struct {
     int level, id;
 } Entry;
 
+/* The game's wide strings (nstl::basic_string<wchar_t>, 2-byte characters). */
+typedef unsigned short wchar;
+typedef struct {
+    wchar *begin, *end, *capacity;
+} WString;
+
 /* Game functions. */
 #define game_free ((void(CDECL *)(void *))0x5e40c0)
 #define point_from_message ((void *(FASTCALL *)(void *point, void *message))0xe39890)
@@ -42,12 +50,18 @@ typedef struct {
    header text, body text, ?. */
 #define message_box ((void(FASTCALL *)(void *callback, unsigned id, int, int, void *, void *, int))0x7c9870)
 #define UNLEARN_DIALOG 0x4d4d4101u
+/* Builds the name of skill `id` at `level` (1 based) into `out`, a new wide string (ret 4). */
+#define skill_name ((WString * (FASTCALL *)(WString * out, int id, int level))0xc4da30)
 
 /* Virtual functions. `I` is the hero's interface pointer (vtable 0x101aaf4), the hero object is I - 0x1c. */
 #define VFN(obj, offset, type) ((type)((*(void ***)(obj))[(offset) / 4]))
 #define hero_skills(I, out) VFN(I, 0x168, void(THISCALL *)(void *, IntVec *))(I, out)
 #define hero_perks_of(I, skill, out) VFN(I, 0x16c, void(THISCALL *)(void *, int, IntVec *))(I, skill, out)
 #define hero_level_of(I, id) VFN(I, 0x15c, int(THISCALL *)(void *, int))(I, id)
+#define hero_owner(I) VFN(I, 0, void *(THISCALL *)(void *))(I) /* the player, IPlayer interface */
+#define hero_level(I) VFN(I, 0x20, int(THISCALL *)(void *))(I)  /* used by the script function GetHeroLevel */
+#define player_resources(P) VFN(P, 0xd8, int *(THISCALL *)(void *))(P) /* 7 amounts, gold last */
+#define player_spend(P, cost) VFN(P, 0xe0, void(THISCALL *)(void *, int *))(P, cost)
 #define hero_add_stat(I, stat, amount) VFN(I, 0x1a8, void(THISCALL *)(void *, int, int))(I, stat, amount)
 #define widget_hit(w, point) VFN(w, 0x5c, char(THISCALL *)(void *, void *))(w, point)
 
@@ -193,8 +207,9 @@ static int alive(void *object) {
     return object && *(int *)((char *)object + 8 + (*(int **)((char *)object + 4))[1]) >= 0;
 }
 
-/* A text of the screen's related-texts table (HeroScreen.(WindowRelatedTexts).xdb), by name. */
-static void *related_text(void *screen, const char *name) {
+/* A text of the screen's related-texts table (HeroScreen.(WindowRelatedTexts).xdb), by name: the
+   table's wide string, or 0. */
+static WString *related_text(void *screen, const char *name) {
     const char *end = name;
     while (*end) end++;
     struct {
@@ -202,13 +217,66 @@ static void *related_text(void *screen, const char *name) {
     } key = {name, end, end};
     char *table = FIELD(screen, 0xa0, char *) + 4;
     table += (*(int **)table)[2];
-    return VFN(table, 0x100, void *(THISCALL *)(void *, void *))(table, &key);
+    return VFN(table, 0x100, WString *(THISCALL *)(void *, void *))(table, &key);
+}
+
+/* Price of unlearning, as in Tribes of the East (0xc29020 there): 500 gold times the square root of
+   the hero's level, rounded up, at least 500. */
+static int price(void *I) {
+    int level = hero_level(I), root = 1;
+    while (root * root < level) root++;
+    return 500 * root;
+}
+
+static int gold(void *player) {
+    return player ? player_resources(player)[6] : 0;
+}
+
+/* The message text: `template` with <value=skill_name> and <value=price> filled in. */
+static wchar message[1024];
+static WString message_text;
+
+static int starts_with(const wchar *at, const wchar *end, const char *text) {
+    for (; *text; text++, at++)
+        if (at >= end || *at != (wchar)*text) return 0;
+    return 1;
+}
+
+static int length(const char *text) {
+    int n = 0;
+    while (text[n]) n++;
+    return n;
+}
+
+static WString *format(const WString *template, const WString *name, int amount) {
+    int n = 0, max = sizeof message / sizeof *message - 1;
+    for (const wchar *c = template ? template->begin : 0; c && c < template->end;) {
+        if (starts_with(c, template->end, "<value=skill_name>")) {
+            for (const wchar *x = name->begin; x < name->end && n < max; x++) message[n++] = *x;
+            c += length("<value=skill_name>");
+        } else if (starts_with(c, template->end, "<value=price>")) {
+            wchar digits[12];
+            int d = 0;
+            do digits[d++] = '0' + amount % 10;
+            while ((amount /= 10) && d < 12);
+            while (d && n < max) message[n++] = digits[--d];
+            c += length("<value=price>");
+        } else if (n < max) {
+            message[n++] = *c++;
+        } else {
+            break;
+        }
+    }
+    message[n] = 0;
+    message_text.begin = message;
+    message_text.end = message_text.capacity = message + n;
+    return &message_text;
 }
 
 /* The entry waiting for the player's answer. */
 static struct {
     void *screen, *I;
-    int id;
+    int id, price;
 } pending;
 
 /* Handler for win_left_button_dblclk, registered on the hero screen. */
@@ -224,19 +292,38 @@ THISCALL char on_double_click(void *screen, void *message) {
     if (page == 3) id = skill_at((char *)screen + 0x58c, I, point);
     else if (page == 4) id = perk_at((char *)screen + 0x5ac, I, point);
     if (!id || !can_unlearn(I, id)) return 0;
-    pending.screen = screen;
-    pending.I = I;
-    pending.id = id;
-    message_box((char *)screen + 0x184, UNLEARN_DIALOG, 1, 1, related_text(screen, "UnlearnHeader"),
-                related_text(screen, "UnlearnWarning"), 1);
+
+    int cost = price(I);
+    int enough = gold(hero_owner(I)) >= cost;
+    WString name;
+    skill_name(&name, id, hero_level_of(I, id));
+    WString *text = format(related_text(screen, enough ? "UnlearnWarning" : "UnlearnNoMoney"), &name, cost);
+    if (name.begin) game_free(name.begin);
+    WString *header = related_text(screen, "UnlearnHeader");
+    if (enough) {
+        pending.screen = screen;
+        pending.I = I;
+        pending.id = id;
+        pending.price = cost;
+        message_box((char *)screen + 0x184, UNLEARN_DIALOG, 1, 1, header, text, 1);
+    } else {
+        message_box(0, 0, 0, 0, header, text, 1); /* OK only, nobody to call back */
+    }
     return 1;
 }
 
 /* "Yes" in the dialog: called by dialog_hook with the screen. */
 THISCALL void on_confirm(void *screen, unsigned id) {
     void *I = FIELD(screen, 0x1b0, void *);
-    if (id == UNLEARN_DIALOG && pending.screen == screen && pending.I == I && I && *(unsigned *)I == HERO_VTABLE)
-        unlearn(screen, I, pending.id);
+    if (id == UNLEARN_DIALOG && pending.screen == screen && pending.I == I && I && *(unsigned *)I == HERO_VTABLE &&
+        can_unlearn(I, pending.id)) {
+        void *player = hero_owner(I);
+        if (player && gold(player) >= pending.price) {
+            int cost[7] = {0, 0, 0, 0, 0, 0, pending.price};
+            player_spend(player, cost);
+            unlearn(screen, I, pending.id);
+        }
+    }
     pending.screen = 0;
 }
 

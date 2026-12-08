@@ -145,6 +145,19 @@ The double click now opens the hero screen's own message box instead of unlearni
 - The existing texts don't fit (`AreYouSure` is about leaving the default-options section), so `apply` writes `UserMODs/memory-mentor-anywhere-base.h5u` from `exe-patches/unlearn_anywhere_base_mod/`: both tables with `UnlearnHeader` and `UnlearnWarning` added, and their texts in UTF-16 LE with a BOM, worded like Tribes of the East's ("Zapomnij talent"). The base program contains the pattern `UserMODs/*.h5u`. `revert` deletes the archive.
 - The clicked entry is kept in the section's data until the answer; `on_confirm` checks that the same hero is still shown and the rules still allow it.
 
-Not yet verified in game: that the base game loads the archive from `UserMODs/`, the texts, and what the text lookup returns for a missing name (without the archive).
+Checked in game on 2026-12-08: the user saw the dialog with the mod's texts and "yes" unlearned, so the base game loads the archive from `UserMODs/`. Not yet verified: what the text lookup returns for a missing name (without the archive).
 
-Known limits: spells taught by abilities stay, the stats from skill `3` stay, the hero gets nothing back for the removed skill, there's no price, the dialog doesn't name the skill, the meeting screen (two heroes) is ignored, and it works on any hero the screen shows, including other players' heroes. Unlearning bypasses the command queue, so it's meant for single-player only.
+### Price (step 3a)
+
+Found by reading the disassembly on 2026-12-08:
+
+- Tribes of the East's price (hero vfunc `+0x33c`, `0xc29020`) is `500 * max(1, ceil(sqrt(level)))`, with the level from `[I+0x64]`, which its vfunc `+0x20` returns. In the base game vfunc `+0x20` returns `[I+0x4c]` and is what the script function `GetHeroLevel` (`0x6d5660`, found through the script function table entry for the name) calls.
+- Tribes of the East's unlearn command (`0xb33300`) gets the owner with hero vfunc `+0`, its resources with the player's vfunc `+0xd8` (7 amounts, gold at `+0x18`), checks them with `0xa462c0` and pays with vfunc `+0xe0(&cost)`. The base game has the same functions: hero vfunc `+0` returns `[I+0x104]`; on the player's `IPlayer` vtable (offset `0x1c` of `CPlayer`, `0x1019cfc`) `+0xd8` is `lea eax,[ecx+0x3c]` (`0xa4a7a0`) and `+0xe0` is `0xcdb230`, the same code as Tribes of the East's `0xc05720`.
+- The message box's texts are plain wide-string pointers (`{begin, end, capacity}`, 2-byte characters): `0x8c7970` passes them to `0xe38e00`, which compares and copies `[text]`..`[text+4]`. The related-texts lookup returns such a pointer into the table, so the patch can pass its own string.
+- `0xc4da30` builds a skill's name: `ecx` = new wide string, `edx` = id, stack: level (ret 4), as the skills page does at `0x85a793`.
+
+The double click now computes the price, fills `<value=skill_name>` and `<value=price>` in the mod's `UnlearnWarning` (Tribes of the East's wording, "Pragniesz zatem zapomnieć …") and opens the dialog; without enough gold it shows `UnlearnNoMoney` with only an OK button (callback `0`). "Yes" checks the rules and the gold again, pays with `+0xe0` and unlearns. The code and its 2 KB text buffer no longer fit in 4 KB, so the section is now `0x2000` bytes.
+
+Checked in game on 2026-12-09: the user reported that the price dialog, the payment and the not-enough-gold box work. Not yet verified: whether `<br>` breaks the line in this box.
+
+Known limits: spells taught by abilities stay, the stats from skill `3` stay, the hero gets nothing back for the removed skill, there's no button for it (only the double click), the meeting screen (two heroes) is ignored, and it works on any hero the screen shows, including other players' heroes. Unlearning bypasses the command queue, so it's meant for single-player only.

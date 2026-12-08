@@ -55,7 +55,7 @@ TEXT_VA, TEXT_FILE = 0x401000, 0x400
 # New executable section ".h5mod" after .reloc.
 NEW_SECTION_RVA = 0xF83000
 NEW_SECTION_VA = IMAGE_BASE + NEW_SECTION_RVA  # 0x1383000
-NEW_SECTION_SIZE = 0x1000
+NEW_SECTION_SIZE = 0x2000
 
 HERE = Path(__file__).parent
 SOURCE = HERE / "unlearn_anywhere_base.c"
@@ -103,7 +103,7 @@ def section_header() -> bytes:
 # (address, original bytes, new bytes, why). Addresses below TEXT_VA are file offsets.
 PATCHES = [
     (0x156, bytes.fromhex("0500"), bytes.fromhex("0600"), "PE header: 6 sections instead of 5"),
-    (0x1A0, bytes.fromhex("0030f800"), bytes.fromhex("0040f800"), "PE header: SizeOfImage covers .h5mod"),
+    (0x1A0, bytes.fromhex("0030f800"), (NEW_SECTION_RVA + NEW_SECTION_SIZE).to_bytes(4, "little"), "PE header: SizeOfImage covers .h5mod"),
     (
         0x1AE,
         bytes.fromhex("4081"),
