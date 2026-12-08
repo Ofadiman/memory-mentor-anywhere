@@ -8,7 +8,7 @@
 | Store | GOG, gameId `1207661193`, buildId `58812602200645111` |
 | Patch | 3.1, from June 2008. This is the final official patch, so mods should target it. |
 | Language | Polish only (`pl-PL`). Polish title: "Dzikie Hordy". |
-| Other HoMM5 installs | None. No base game, no Hammers of Fate, no community mods such as MMH5.5. |
+| Other HoMM5 installs | Since 2026-12-08, the GOG base game with Hammers of Fate (GOG game ID `1207661143`) in `C:\Program Files (x86)\GOG Galaxy\Games\Heroes of Might and Magic V`: `bin/H5_Game.exe` is the base game (PDB path `mainGame_p7`), `bina1/H5_Game.exe` is Hammers of Fate (`HoF_p2`), with data in `data/` and `dataa1/`. Neither program contains the unlearn feature (no `hero_unlearn_skill`, `UnlearnNoMoney` or `BUILDING_MEMORY_MENTOR` strings); the Memory Mentor is a Tribes of the East addition. No community mods such as MMH5.5. |
 
 ## Paths
 
