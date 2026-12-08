@@ -3,7 +3,7 @@
 ## Installed game
 
 | Property | Value |
-|---|---|
+| --- | --- |
 | Product | Heroes of Might and Magic V: Tribes of the East (stand-alone; runs without the base game or Hammers of Fate) |
 | Store | GOG, gameId `1207661193`, buildId `58812602200645111` |
 | Patch | 3.1, from June 2008. This is the final official patch, so mods should target it. |
@@ -19,7 +19,7 @@ GAME=/mnt/c/Program Files (x86)/GOG Galaxy/Games/Heroes of Might and Magic V - T
 ```
 
 | Path (relative to `GAME`) | Contents |
-|---|---|
+| --- | --- |
 | `bin/H5_Game.exe` | Game program |
 | `bin/H5_MapEditor.exe` | Official map editor: maps, scripts, triggers, and the in-editor object/property browser |
 | `binDM/H5_Game.exe` | A separate older-engine build (ProductName "Heroes of Might and Magic V"). It sits next to `DuelPresets/` and `CustomContentDM/DM.map`. Probably Duel Mode, but not confirmed. |

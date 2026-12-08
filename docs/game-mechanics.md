@@ -5,7 +5,7 @@ Gameplay definitions are stored under `/GameMechanics/` in `data.pak`, and some 
 ## Folders
 
 | Path | Files | Contents |
-|---|---|---|
+| --- | --- | --- |
 | `GameMechanics/Creature/Creatures/<Faction>/` | 198 | Creature stats. Tribes of the East's alternative upgrades are in `<Faction>/3rd/`. |
 | `GameMechanics/CreatureVisual/` | 206 | Creature names, descriptions, icons and 3D model links |
 | `GameMechanics/Spell/` | 509 | Spells, for example `Combat_Spells/LightMagic/DivineVengeance.xdb` |
@@ -13,7 +13,7 @@ Gameplay definitions are stored under `/GameMechanics/` in `data.pak`, and some 
 | `GameMechanics/TownSpecialization/` | 281 | Town specializations |
 | `GameMechanics/RefTables/` | 77 | ID → file tables: `Creatures.xdb`, `Artifacts.xdb`, `CombatAbilities.xdb`, `HeroClass.xdb`, `RMGPresetTable.xdb`, … |
 | `GameMechanics/RPGStats/` | 4 | Global rules: `DefaultStats.xdb`, `RPGRoot.xdb` |
-| `GameMechanics/Shot/`, `CreatureDamage/`, `SpellVisual/` | | Projectiles and visual effects for damage and spells |
+| `GameMechanics/Shot/`, `CreatureDamage/`, `SpellVisual/` |  | Projectiles and visual effects for damage and spells |
 
 Faction folder names are the internal names, not the names shown in the game. For example, Haven creatures belong to `TOWN_HEAVEN`, and some file names use `Heaven`.
 

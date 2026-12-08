@@ -3,7 +3,7 @@
 ## Where scripts are stored
 
 | Location | Purpose |
-|---|---|
+| --- | --- |
 | `scripts/advmap-startup.lua` | Constants for the adventure map: players, resources, floors, filters. The file says `DO NOT EDIT`. |
 | `scripts/advmap-common.lua`, `advmap-check.lua` | Shared helper code for the adventure map |
 | `scripts/combat-startup.lua`, `combat-common.lua` | Combat scripting environment |

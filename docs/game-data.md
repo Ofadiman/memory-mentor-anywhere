@@ -22,7 +22,7 @@ When the same path exists in more than one archive, the **entry with the newest 
 ## Top-level layout of data.pak
 
 | Folder | What it holds |
-|---|---|
+| --- | --- |
 | `GameMechanics/` | Gameplay definitions: creatures, spells, buildings, reference tables, RPG stats. **This is where most mods make changes.** See [game-mechanics.md](game-mechanics.md). |
 | `Text/` (in `texts.pak`) | Text shown in the game. See [text-and-localization.md](text-and-localization.md). |
 | `scripts/` | Global Lua scripts. See [scripting.md](scripting.md). |
