@@ -12,6 +12,7 @@ This file tells you which document to read. Read only the documents that match y
 - [docs/text-and-localization.md](docs/text-and-localization.md): read this to add or change in-game text such as names and descriptions, or to work with Polish text.
 - [docs/scripting.md](docs/scripting.md): read this to write or read Lua for maps, combat, or global scripts.
 - [docs/mod-packaging.md](docs/mod-packaging.md): read this to build the mod archive, install it into the game, test it, or remove it.
+- [docs/references.md](docs/references.md): read this to find out how a mechanism works before you guess or reverse-engineer it. It lists outside projects, docs, tools and forums for Heroes V modding.
 
 ## Rules that always apply
 

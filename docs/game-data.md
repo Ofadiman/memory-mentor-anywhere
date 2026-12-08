@@ -17,7 +17,14 @@ EOF
 When the same path exists in more than one archive, the **entry with the newest timestamp inside the archive wins**.
 
 - What was checked: `a2p1-data.pak` and `data.pak` share 481 paths, and in all 481 the `a2p1` entry is newer. 31 of those shared files are gameplay files, including `RefTables/Artifacts.xdb`, `RefTables/CombatAbilities.xdb`, `RefTables/HeroClass.xdb`, `RPGStats/DefaultStats.xdb`, and some creatures and spells.
-- The rule itself comes from community knowledge and hasn't been confirmed in-game here. In practice: **give files in your mod archive a current timestamp**, and before you edit a file, check `a2p1-data.pak` for it first, then `data.pak`.
+- The rule hasn't been confirmed in-game here. senyaak/homm5-editor confirmed it in-game and documents it in `docs/ARCHIVES.md` (see [references.md](references.md)), along with two more findings:
+  - Archive entries dated at the ZIP epoch (1980) are **read and then ignored**. The archive mounts without error but has no effect.
+  - Archives in `UserMODs/` are applied after everything in `data/`, including the `a2p1-*` archives.
+- In practice: **give files in your mod archive a current timestamp**, and before you edit a file, check `a2p1-data.pak` for it first, then `data.pak`.
+
+## The type schema: types.xml
+
+`types.xml` sits at the root of `data.pak` (2.5 MB, dated 2007-10-02), and a newer copy sits in `a2p1-data.pak` (2.55 MB, dated 2008-07-20). Both were checked in this install. It declares every `.xdb` type: its fields, field types, base type and constraints. Use it to find the fields a document can have, instead of guessing from examples. senyaak/homm5-editor's `docs/TYPE_SPEC.md` explains the format. In particular, a `BaseType` refers to the base type's `__ServerPtr`, not its `TypeID`.
 
 ## Top-level layout of data.pak
 
@@ -65,4 +72,4 @@ Files point to each other with `href` attributes in this form:
 
 Gameplay values refer to other objects by symbolic ID, such as `CREATURE_ROYAL_GRIFFIN`, `TOWN_HEAVEN`, `ELEMENT_AIR` or `ABILITY_UNLIMITED_RETALIATION`. Reference tables in `GameMechanics/RefTables/` map those IDs to `.xdb` files. Lua scripts use the same IDs, and the official `HOMM5_IDs_for_Scripts.pdf` and `HOMM5_A2_IDs_for_Scripts.pdf` list them.
 
-Whether a mod can add new enum values, such as a new `CREATURE_*`, has **not been checked**. It probably needs engine-level type data and isn't just a reference table entry. Look at how MMH5.5 does it before you try.
+Adding new enum values, such as a new `CREATURE_*`, **can't be done with data alone**, according to senyaak/homm5-editor's `docs/NEW_CREATURES.md`. The number of creatures (180) is fixed inside `H5_Game.exe`, so a new creature needs a patched executable as well as `types.xml` and the reference table. MMH5.5's New Creature Framework is the community's version of this. This hasn't been checked here. Changing existing objects needs no patch. See [references.md](references.md).

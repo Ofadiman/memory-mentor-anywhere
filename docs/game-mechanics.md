@@ -76,6 +76,7 @@ Creature/Creatures/Haven/Griffin.xdb   stats, cost, abilities
 
 ## Not yet verified
 
-- What every field means. For example, it's unclear whether `TimeToCommand` and `SpellPoints1`/`SpellPoints2` do anything. Fill this in as you learn.
+- What every field means. Check `types.xml` for the declared fields and constraints (see [game-data.md](game-data.md#the-type-schema-typesxml)). For example, it's unclear whether `TimeToCommand` and `SpellPoints1`/`SpellPoints2` do anything. Fill this in as you learn.
 - Whether the engine checks field order or rejects unknown elements.
-- Hero, artifact and skill definitions haven't been explored yet. Start from `RefTables/HeroClass.xdb` and `RefTables/Artifacts.xdb`, and document them here.
+- Hero, artifact and skill definitions haven't been explored yet. Start from `RefTables/HeroClass.xdb` and `RefTables/Artifacts.xdb`, and document them here. senyaak/homm5-editor's `ARTIFACTS.md`, `HERO_CLASSES.md` and `engineInternals/SPELLS.md` describe them in detail (see [references.md](references.md)).
+- Adding _new_ creatures, artifacts, spells or classes runs into limits built into the program. Read [game-data.md](game-data.md#enum-ids) before you plan one.

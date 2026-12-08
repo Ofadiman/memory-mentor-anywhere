@@ -29,6 +29,8 @@ data = "Gryf".encode("utf-16")             # Python adds an FF FE BOM on little-
 
 The install is **Polish only**. Text you add or change has to be in Polish, with correct diacritics (ą ć ę ł ń ó ś ź ż), which UTF-16 stores without any problem.
 
+For real-world examples of Polish game text, see the MMH5.5 Polish translation, [MMH55-Texts-PL](https://github.com/Might-Magic-Heroes-5-5/MMH55-Texts-PL) (see [references.md](references.md)). Use it as a style reference.
+
 Text in the game can contain formatting tags. Look at existing files before you write new text, and copy their style. The tag syntax isn't documented here yet.
 
 ## Adding text for new content

@@ -22,7 +22,7 @@ GAME=/mnt/c/Program Files (x86)/GOG Galaxy/Games/Heroes of Might and Magic V - T
 | --- | --- |
 | `bin/H5_Game.exe` | Game program |
 | `bin/H5_MapEditor.exe` | Official map editor: maps, scripts, triggers, and the in-editor object/property browser |
-| `binDM/H5_Game.exe` | A separate older-engine build (ProductName "Heroes of Might and Magic V"). It sits next to `DuelPresets/` and `CustomContentDM/DM.map`. Probably Duel Mode, but not confirmed. |
+| `binDM/H5_Game.exe` | A separate older-engine build (ProductName "Heroes of Might and Magic V"). It sits next to `DuelPresets/` and `CustomContentDM/DM.map`. According to nvzoll/homm5-widescreen-patch it's the **Dark Messiah mod**, a separate standalone program build (see [references.md](references.md)). Not checked here. |
 | `data/data.pak` | Base game data: 1.4 GB, about 84k files |
 | `data/a2p1-data.pak` | Tribes of the East and patch data that overrides `data.pak` |
 | `data/texts.pak`, `data/a2p1-texts.pak` | Localized text (Polish) |
