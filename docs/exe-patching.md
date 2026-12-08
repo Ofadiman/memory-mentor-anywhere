@@ -6,6 +6,7 @@ Some features live only in `bin/H5_Game.exe`, not in data files. This doc covers
 
 - `H5_Game.exe` is an unencrypted 32-bit Windows program written in C++ and built with Visual Studio 2019 (linker 14.29). The GOG build was recompiled long after 2008, so addresses from guides for the original retail program don't apply.
 - SHA-256 of the GOG Polish 3.1 build: `3eb6fce81071f48631360202d81d41c67b09d8b1807105b1f22c402e15d16268`.
+- The base game (no expansions, `bin/H5_Game.exe` of the separate GOG install) is a different program, covered in its own section below.
 - Function names aren't in the file, but C++ class names are (run-time type information, for example `.?AVCLevelUpBox@NUI@@`), and so are the message and text names the code compares against, such as `hero_unlearn_skill` or `UnlearnNoMoney`. Search for those strings to find code.
 - `.text` starts at virtual address `0x401000`, file offset `0x400`. So file offset = address − `0x400c00`.
 - Functions are separated by `int3` (`0xcc`) padding. Runs of 32 bytes or more are free space for small helper code (a "code cave"). One at `0x7f0141`–`0x7f0170` is used by the unlearn patch.
@@ -80,3 +81,58 @@ Known limits of this version:
 - Unlearnable skills aren't greyed out outside a Memory Mentor.
 - A selected skill stays selected after switching to another page.
 - The price is the game's own price; it isn't changed.
+
+## Base game: unlearning skills (`exe-patches/unlearn_anywhere_base.py`)
+
+The base game's program (GOG install `Heroes of Might and Magic V`, `bin/H5_Game.exe`, PDB path `mainGame_p7`) has no unlearn feature: no `CUnlearnHeroSkillCmd`, no `hero_unlearn_skill`, no unlearn texts. Its hero only has 193 virtual functions in the main table against 230 in Tribes of the East. So the patch has to add the unlearning itself, modelled on Tribes of the East's code. Found by reading the disassembly on 2026-12-08.
+
+### The program
+
+- SHA-256 `820786b0f85c62ca96a1a5b18d03d60185047ae8dab09ef6f0b299e3abcfba7c`, 14 574 776 bytes, Visual Studio 2019 (linker 14.29), `DYNAMIC_BASE` set, `.text` at `0x401000` / file offset `0x400` like Tribes of the East.
+- Unlike Tribes of the East, it's **signed**: a certificate table (Authenticode, data directory entry at file offset `0x1e8`) fills the file from `0xde2a00`, after `.reloc`, to the end. The patch removes it and puts the new section there.
+
+### Heroes and skills
+
+- A hero object has its main C++ interface at `+0x1c` (vtable `0x101aaf4`); the object itself starts with vtable `0x101aae4`. Most code, including the hero screen (`+0x1b0`) and the skill commands, holds a pointer to the interface. Below, `I` is that pointer and `H` = `I − 0x1c` the object.
+- Skills and abilities are one list of `{level, id}` pairs at `I+0x78` (begin) and `I+0x7c` (end), like Tribes of the East's list at `+0x90`. An ability has level 1. Learning appends a new id, or raises the level of one already there (to at most 3), so an ability always comes after its skill.
+- Learning (`CGiveSkillCmd`, hero virtual function `+0x1b4` = `0xcf3c90`) changes the list, then runs the learn effects `0xced5e0` (`this` = `H`; a switch on the id), then `0xcee930` and `0xcb6ba0` (both `this` = `H`). Tribes of the East's unlearn (`0xc29090`) does the reverse with an undo function `0xc1e870`, and the two switches line up:
+
+| Id | Base game, on learning | Tribes of the East, on unlearning |
+| --- | --- | --- |
+| `4`, `0x80` | `0xced280(0)` (recalculation) | `0xc1d1b0(0)` |
+| `5` | `0xced150(0)` (recalculation) | `0xc1d080(0)` |
+| `0x19` | `H+0x138` = `0xced0c0()` | the same at `+0x15c` |
+| `0x4f`, `0x92` | primary stat 2 +2 | stat 2 −2 |
+| `0x51`, `0x57`, `0x77`, `0x7f` | stat 3 +2 | stat 3 −2 |
+| `0x65` | stat 2 +1 | stat 2 −1 |
+| `0x73` | stat 1 +2 | stat 1 −2 |
+| `0x83` | stat 0 +2 | stat 0 −2 |
+| `0x37`, `0x38`, `0x3a`, … `0x8b`, `0x8f`, `0x90` | teach a spell (`0xcef020(spell)`) | `0xc1eb00(id)`, which takes it back |
+| `3` | random primary stats, one per hero level | removes them, using a record at `+0x2b0` the base game doesn't keep |
+
+Primary stats are changed with interface virtual function `+0x1a8(stat, amount)` (`0xcf3b80`; `+0x1ac` jumps to it), which clamps at 0: stat 0 is `I+0x34`, 1 `I+0x30`, 2 `I+0x3c` (also recalculates mana), 3 `I+0x38`. Some learn effects aren't undone by Tribes of the East either: `0x51` also adds 100 to `H+0x134`, `0x7f` adds 1000 to a value behind `H+0x120`, `0x8c` changes `H+0x64`, and `0x4f` refills mana.
+
+- Tribes of the East's rules for what may be unlearned (`0xc28d10`) look the skill up with `0xb1ef90` (type at `+0x48`: 0 skill, 1–4 abilities) and protect the faction skill (`0xb42630`). Their base game counterparts haven't been looked for yet.
+
+### Hero screen
+
+- The hero screen is `NUI::CHeroScreen2`. Its messages are registered by name in `0x851fe0`, called with the message map in `esi`: for each message it builds the name as a `{begin, end, capacity}` buffer (allocated with `0x5e3e60`, freed with `0x5e40c0`, both cdecl) and calls `0x8558d0` (`this` = map; arguments: the name buffer, the handler, 0, 0; `ret 0x10`). A handler is `thiscall` with the screen in `ecx` and one argument (`ret 4`). `dismiss_hero` is `0x84db10`, which asks the dismiss question.
+- Keys reach these messages through `bind <message> '<key>'` lines in the `bindsection hero_screen` block of `profiles/default_profile/input.cfg`. The game copies that file into a profile when the profile is created, so existing profiles need the line too.
+- `0x850d90` (`this` = screen) redraws the skill and ability pages from the hero at `+0x1b0`, like Tribes of the East's `0x758fb0`.
+
+### The patch (step 1)
+
+Checked on 2026-12-08: the patched program starts to the main menu in a window (an earlier start in full screen hung on a black screen; see [environment.md](environment.md#base-game-no-expansions)). In game on 2026-12-08:
+
+- The first version removed the last entry outright. Each F redrew the skills page but nothing visible changed: the list ends with entries at level 0, which it was removing.
+- The current version works: the user saw skills and abilities disappear one per press. A memory log of the hero (read with `ReadProcessMemory` every 3 seconds; see [environment.md](environment.md#base-game-no-expansions)) showed the list `{level:id}` going from `1:10 3:5 1:1f 0:40 0:41 0:42 1:20 0:21 1:9 1:2b 0:74` to `1:10 0:5 0:1f … 0:9 0:2b …`: `0x2b`, `9`, `0x20` and `0x1f` dropped to 0, then `5` from 3 to 0, and the first entry `0x10` stayed at 1. The recalculation after the first press appended `0:2c 0:2d`, so the game itself adds level-0 entries.
+- Not yet checked: saving and loading after an unlearn, learning a removed skill again, the stat undo for the abilities in the table, and why the text moves to the top of the boxes after the redraw.
+
+Because entries at level 0 sit in the middle of the list and are reused when learned, "the last entry above 0" isn't always the most recently learned one. An ability learned into an early level-0 slot can leave a later entry, possibly one it depends on, to be lowered first. Step 2 needs the game's real rules instead.
+
+1. adds a section `.h5mod` (RVA `0xf83000`, address `0x1383000`) in place of the certificate table, with code from `exe-patches/unlearn_anywhere_base.asm`, and updates the PE header (section count, SizeOfImage, section entry, no certificate table, `DYNAMIC_BASE` cleared),
+2. jumps from the end of the message registration (`0x8529d2`) to code that also registers `hero_unlearn_skill`,
+3. handles `hero_unlearn_skill`: lowers the last entry of the hero's skill list that has a level above 0 by one level (an entry at level 0 stays in the list; the hero screen skips it, and learning the id again sets it back to 1), then undoes the primary stat bonus of the abilities in the table above, runs the recalculations for ids `4`, `0x80`, `5` and `0x19`, then `0xcee930` and `0xcb6ba0`, and redraws the pages with `0x850d90`. The first entry of the list (normally the faction skill) isn't lowered below level 1. It does nothing unless `+0x1b0` holds a hero interface (vtable `0x101aaf4`),
+4. binds `F` to `hero_unlearn_skill` in `profiles/default_profile/input.cfg` and in any existing base game profile's `input.cfg`, after backing each up to `.orig`.
+
+Known limits of step 1: spells taught by abilities stay, the stats from skill `3` stay, the hero gets nothing back for the removed skill, there's no confirmation or price, and it works on any hero the screen shows, including other players' heroes. Unlearning bypasses the command queue, so it's meant for single-player only.
