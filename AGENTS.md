@@ -1,0 +1,29 @@
+# AGENTS.md
+
+This project is a mod for **Heroes of Might and Magic V: Tribes of the East**, patch 3.1, in the GOG Polish edition. You work from WSL2 on Linux, and the game is installed on Windows.
+
+This file tells you which document to read. Read only the documents that match your task.
+
+## Documentation map
+
+- [docs/environment.md](docs/environment.md): read this to find the game install, profile folder, or available tools, or to understand the WSL/Windows setup.
+- [docs/game-data.md](docs/game-data.md): read this to understand how game data is stored: `.pak` archives, folder layout, `.xdb` XML, `href`/`xpointer` links, reference tables, and which archive wins.
+- [docs/game-mechanics.md](docs/game-mechanics.md): read this to change creatures, spells, artifacts, heroes, buildings, or other gameplay values.
+- [docs/text-and-localization.md](docs/text-and-localization.md): read this to add or change in-game text such as names and descriptions, or to work with Polish text.
+- [docs/scripting.md](docs/scripting.md): read this to write or read Lua for maps, combat, or global scripts.
+- [docs/mod-packaging.md](docs/mod-packaging.md): read this to build the mod archive, install it into the game, test it, or remove it.
+
+## Rules that always apply
+
+1. **Never change the original game files.** Leave `data/*.pak`, `bin/` and the rest of the GOG install as they are. A mod is a separate archive that overrides game files. See [docs/mod-packaging.md](docs/mod-packaging.md).
+2. **Start from the file the game actually uses.** When the same path exists in more than one archive, the copy with the newest timestamp wins. Tribes of the East's `a2p1-data.pak` overrides 481 files in `data.pak`. See [docs/game-data.md](docs/game-data.md#override-resolution).
+3. **Keep encodings intact.** `.xdb` files are UTF-8 XML. In-game `.txt` files are UTF-16 LE with a BOM. Saving them in the wrong encoding fails without any error. See [docs/text-and-localization.md](docs/text-and-localization.md).
+4. **Player-facing text is Polish.** The installed language is Polish only (`pl-PL`), so any text you add has to be in Polish.
+5. **Use Python's `zipfile` for archives.** `zip`, `unzip`, `7z` and `pdftotext` are not installed. Run Python that reads game archives with `python3 -I`.
+6. **Mark what you haven't checked.** These docs separate what was checked in this install from what comes from community knowledge. When you check something new, update the matching doc and remove its "not yet verified" note.
+
+## Keeping these docs current
+
+- Each topic gets one file in `docs/`, and each file gets one bullet in the documentation map above.
+- When you learn something about the engine that isn't obvious, add it to the doc for that topic.
+- Record repository layout and build commands here and in `docs/mod-packaging.md` when they're created. At the time of writing the repository contains only these documentation files.
