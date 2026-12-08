@@ -1,5 +1,7 @@
 [tools]
 7zip = "26.06"
+"github:NationalSecurityAgency/ghidra" = { version = "12.2_build", version_prefix = "Ghidra_", strip_components = 1, bin_path = "support" }
+java = "temurin-25.0.5.1+2.0.LTS"
 lefthook = "2.3.2"
 "npm:prettier" = "3.10.2"
 

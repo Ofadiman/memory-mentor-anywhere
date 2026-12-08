@@ -44,6 +44,8 @@ Your Windows user name is `ofadi`, while your WSL user name is `ofadiman`.
   - `7zz` (7-Zip 26.06) for listing, extracting and building archives
   - `prettier` for formatting
   - `lefthook` for git hooks
+  - Ghidra 12.2, from the `github:` backend, for reverse engineering `H5_Game.exe`. `bin_path = "support"` puts `analyzeHeadless`, the command-line mode with no window, on the PATH. Run `ghidraRun` from `$(mise where github:NationalSecurityAgency/ghidra)` for the window. Ghidra writes its settings and log to `~/.config/ghidra/`.
+  - Java (Temurin 25), which Ghidra needs. Ghidra 12.2 requires Java 25 or newer (`application.java.min=25` in `Ghidra/application.properties`), so Java 21 isn't enough.
 - `python3` (3.14), from the global mise config. Useful for XML work (`xml.etree`) and text encoding.
 - Not installed: `zip`, `unzip`, `pdftotext`. Install them only if you ask for it.
 - The game and the editor are Windows programs. An agent can't launch or watch them from WSL, so you test in-game by hand.
