@@ -16,7 +16,7 @@ This file tells you which document to read. Read only the documents that match y
 
 ## Rules that always apply
 
-1. **Never change the original game files.** Leave `data/*.pak`, `bin/` and the rest of the GOG install as they are. A mod is a separate archive that overrides game files. See [docs/mod-packaging.md](docs/mod-packaging.md).
+1. **Back up a game file before you change it.** You may change any file in the GOG install, including `data/*.pak` and `bin/H5_Game.exe`. Before the first change to a file, copy it to `<file>.orig` next to it, unless that copy already exists. Never overwrite an existing `.orig`. To undo the change, copy the `.orig` back. As a last resort, the user can repair or reinstall the game in GOG Galaxy. Data changes that can live in a mod archive should go there, because it's easier to share and remove. See [docs/mod-packaging.md](docs/mod-packaging.md).
 2. **Start from the file the game actually uses.** When the same path exists in more than one archive, the copy with the newest timestamp wins. Tribes of the East's `a2p1-data.pak` overrides 481 files in `data.pak`. See [docs/game-data.md](docs/game-data.md#override-resolution).
 3. **Keep encodings intact.** `.xdb` files are UTF-8 XML. In-game `.txt` files are UTF-16 LE with a BOM. Saving them in the wrong encoding fails without any error. See [docs/text-and-localization.md](docs/text-and-localization.md).
 4. **Player-facing text is Polish.** The installed language is Polish only (`pl-PL`), so any text you add has to be in Polish.

@@ -30,7 +30,7 @@ Most useful documents:
 | `docs/RECIPES.md` | Step-by-step notes on how to make things |
 | `src/format/pak.ts`, `src/mods/*.ts` | Code showing how archives are written and how creatures, artifacts, heroes and towns are built |
 
-Things to keep in mind: the editor's own build reads mods from `<game>/H5E/`, while the stock game uses `UserMODs/`. Some of its findings refer to the Steam executable, and it also patches the executable, which this project doesn't do.
+Things to keep in mind: the editor's own build reads mods from `<game>/H5E/`, while the stock game uses `UserMODs/`. Some of its findings refer to the Steam executable, and it also patches the executable.
 
 Related: [senyaak/h5e-lobby](https://github.com/senyaak/h5e-lobby), a replacement for the game's discontinued Ubi.com online services.
 
