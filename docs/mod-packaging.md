@@ -34,7 +34,7 @@ So a `.pak` in `UserMODs/` is probably ignored. Two more points from the same so
 - An `.h5m` map is mounted for the **whole session**, not just its own mission. Any file it carries outside `Maps/...` overrides the game everywhere.
 - A mod can include `name.txt` and `desc.txt` at its root for its name and description.
 
-Checked on 2026-12-08 in the base game (no expansions): a ZIP archive `UserMODs/memory-mentor-anywhere-base.h5u`, written by `exe-patches/unlearn_anywhere_base.py apply` with entries dated at the time of writing, overrides `UI/HeroScreen2/HeroScreen.(WindowRelatedTexts).xdb` from `data.pak` and adds new `.txt` files; the user saw its texts in game. Not yet verified for Tribes of the East. A quick way to test there: in a separate `.h5u`, add a marker to the main menu's version text (`UI/MainMenu2/Version.txt`, UTF-16 LE with a BOM).
+**Not yet verified in this install.** After the first successful test, record which folder and extension worked, and remove this note. A quick way to test: in a separate `.h5u`, add a marker to the main menu's version text (`UI/MainMenu2/Version.txt`, UTF-16 LE with a BOM).
 
 Copying into `/mnt/c/Program Files (x86)/...` from WSL may fail with a permissions error. If it does, the user has to copy the file from Windows, or grant write access to the folder.
 
